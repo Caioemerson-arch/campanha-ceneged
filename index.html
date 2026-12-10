@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex, nofollow">
+<title>Entrar · Campanha Operacional e Administrativa - CENEGED MA/PI</title>
+<style>
+:root{--vm:#BE2F3B;--az-esc:#1A1A2E;--pt:#2C2C2A;--bg:#f5f4f1;--bd:#e0deda;--tx2:#7B7B7B;--br:#fff;--vd:#1D9E75}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:var(--az-esc);color:var(--pt);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.box{background:var(--br);border-radius:12px;padding:2rem 1.8rem;width:min(380px,100%);border-top:4px solid var(--vm)}
+.logo{display:flex;justify-content:center;margin-bottom:1rem;min-height:36px}.logo img{height:36px}.logo b{font-size:18px;letter-spacing:.08em;color:var(--az-esc)}
+h1{font-size:15px;text-align:center;margin-bottom:4px}
+.sub{font-size:12px;color:var(--tx2);text-align:center;margin-bottom:1.3rem}
+label{display:block;font-size:11px;font-weight:700;color:var(--tx2);margin:10px 0 4px}
+input{width:100%;font-family:inherit;font-size:13px;padding:9px 10px;border:1px solid var(--bd);border-radius:6px}
+input:focus{outline:none;border-color:var(--vm)}
+button{width:100%;margin-top:16px;background:var(--vm);color:#fff;border:none;border-radius:6px;padding:10px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+button:disabled{opacity:.6;cursor:wait}
+.lnk{background:none;color:#185FA5;text-decoration:underline;font-weight:400;font-size:12px;margin-top:10px;padding:0}
+.msg{font-size:12px;margin-top:12px;padding:8px 10px;border-radius:6px;display:none}
+.msg.err{display:block;background:#f9eaea;color:#A32D2D}.msg.ok{display:block;background:#eaf3de;color:#0F6E56}
+.hint{font-size:11px;color:var(--tx2);margin-top:14px;text-align:center;line-height:1.5}
+.oculto{display:none}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="logo" id="logo"><img src="https://www.ceneged.com.br/wp-content/uploads/2023/02/Logo-Ceneged-1.png" alt="CENEGED" referrerpolicy="no-referrer"></div>
+  <h1>Campanha Operacional e Administrativa</h1>
+  <p class="sub">CENEGED MA/PI</p>
+
+  <form id="fEntrar" autocomplete="on">
+    <label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required>
+    <label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required>
+    <button type="submit" id="bEntrar">Entrar</button>
+    <button type="button" class="lnk" id="bEsqueci">Esqueci minha senha</button>
+  </form>
+
+  <form id="fSenha" class="oculto" autocomplete="off">
+    <p class="sub" id="tSenha">Defina a sua senha</p>
+    <label for="s1">Nova senha (mínimo 8 caracteres)</label><input id="s1" type="password" autocomplete="new-password" minlength="8" required>
+    <label for="s2">Repita a nova senha</label><input id="s2" type="password" autocomplete="new-password" minlength="8" required>
+    <button type="submit" id="bSenha">Salvar senha e entrar</button>
+  </form>
+
+  <div class="msg" id="msg" role="alert"></div>
+  <p class="hint">Acesso restrito. Usuários são convidados pelo administrador.</p>
+</div>
+<script src="app/vendor/supabase-2.120.0.js"></script>
+<script src="app/config.js"></script>
+<script src="app/login.js"></script>
+</body>
+</html>

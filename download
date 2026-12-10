@@ -1,0 +1,9 @@
+# Nunca enviar dados para o repositório público
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.json
+backup*
+Dados_*
+.DS_Store
