@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-BeQYoJp8tSzK/05Bt74v48RvT02j5oI+niqJfV7T6pA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-E3a9JlDxvk7qCtlGF02vtkMZLna3OQmIkSoTZ5D6GAk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>Campanha Operacional e Administrativa - CENEGED MA/PI</title>
@@ -167,6 +167,7 @@ select:focus,input:focus{outline:none;border-color:var(--vm)}
 .btn-perigo{background:#A32D2D;color:#fff;border:none}
 .fc-x{display:block;margin-top:6px;color:#A32D2D;font-size:12px}
 .lnk.perigo-l{color:#A32D2D}
+.col-acao{position:sticky;right:0;background:var(--br);box-shadow:-6px 0 8px -6px rgba(0,0,0,.18);text-align:center;width:40px}
 .zona-admin{border:1px solid #E8B4B4;background:#FFF8F8}
 .btn-perigo:hover{background:#791F1F}
 @media (max-width:1100px){.fcards{grid-template-columns:repeat(3,minmax(0,1fr))}.trilha{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -451,6 +452,8 @@ function issuesPessoal(uf) {
     const esp = PES_COLS.filter(([k]) => S(r[k]) !== S(r[k]).trim()).map(([, l]) => l);
     if (esp.length) add('aten', 'Espaço sobrando: ' + esp.join(', '));
     if (r.ausente) add('aten', 'Não veio na última carga');
+    const dvg = camposEditados(r).filter(k => r.planilha && r.planilha[k] !== undefined && S(r.planilha[k]) !== S(r[k]));
+    if (dvg.length) add('aten', 'Edição manual mantida, planilha diferente: ' + dvg.map(k => `${NOME_CAMPO_PES[k]} (planilha: "${S(r.planilha[k])}")`).join(', '));
   });
   return out;
 }
@@ -579,11 +582,11 @@ function vPessoal(uf) {
     <select data-act-change="pesF" data-uf="${uf}" data-f="fn"><option value="">Função: todas</option>${opts('funcao', f.fn)}</select>
     <select data-act-change="pesF" data-uf="${uf}" data-f="nivel"><option value="">Pendência: todas</option><option value="crit" ${f.nivel === 'crit' ? 'selected' : ''}>Crítico</option><option value="alert" ${f.nivel === 'alert' ? 'selected' : ''}>Alerta</option><option value="aten" ${f.nivel === 'aten' ? 'selected' : ''}>Atenção</option></select>
   </div>
-  <div class="tbox"><table><thead><tr><th>Mat. TATE</th><th>Mat. CNG</th><th>Cód.</th><th>Nome</th><th>Função</th><th>Regional</th><th>Seccional</th><th>Status</th><th>Desde</th><th></th></tr></thead><tbody>
-  ${page.map(r => `<tr class="${cls(r)}"><td>${esc(r.tate) || '<span class="pill p-alert">vazio</span>'}</td><td>${esc(r.cng)}</td><td>${esc(r.cod)}</td><td>${esc(r.nome)}</td><td>${esc(r.funcao)}</td><td>${esc(r.regional)}</td><td>${esc(r.seccional)}</td><td>${stSel(r)}</td><td>${desde(r)}</td><td><button class="lnk" data-act="hist" data-uf="${uf}" data-id="${r.id}">Histórico</button></td></tr>`).join('') || `<tr><td colspan="10" class="vazio">${P.rows.length ? 'Nenhuma pessoa encontrada.' : 'Carregue a planilha da d_Pessoal ' + uf + ' para começar.'}</td></tr>`}
+  <div class="tbox"><table><thead><tr><th>Mat. TATE</th><th>Mat. CNG</th><th>Cód.</th><th>Nome</th><th>Função</th><th>Regional</th><th>Seccional</th><th>Status</th><th>Desde</th><th class="col-acao"></th></tr></thead><tbody>
+  ${page.map(r => `<tr class="${cls(r)}"><td>${esc(r.tate) || '<span class="pill p-alert">vazio</span>'}</td><td>${esc(r.cng)}</td><td>${esc(r.cod)}</td><td>${esc(r.nome)}${camposEditados(r).length ? ` <span title="Editado à mão: ${esc(camposEditados(r).map(k => NOME_CAMPO_PES[k]).join(', '))}">✏️</span>` : ''}</td><td>${esc(r.funcao)}</td><td>${esc(r.regional)}</td><td>${esc(r.seccional)}</td><td>${stSel(r)}</td><td>${desde(r)}</td><td class="col-acao"><button class="fc-m" data-act="pesMenu" data-uf="${uf}" data-id="${r.id}" aria-label="Ações de ${esc(r.nome)}">⋯</button></td></tr>`).join('') || `<tr><td colspan="10" class="vazio">${P.rows.length ? 'Nenhuma pessoa encontrada.' : 'Carregue a planilha da d_Pessoal ' + uf + ' para começar.'}</td></tr>`}
   <tr class="add" data-act="addPes" data-uf="${uf}"><td colspan="10">+ Cadastrar agente</td></tr>
   </tbody></table></div>
-  <div class="pag"><span>${n0(rows.length)} de ${n0(P.rows.length)} pessoas</span><span class="row"><button class="btn btn-s btn-sm" data-act="pg" data-uf="${uf}" data-d="-1" ${f.pg ? '' : 'disabled'}>‹ Anterior</button> Página ${f.pg + 1} de ${pags} <button class="btn btn-s btn-sm" data-act="pg" data-uf="${uf}" data-d="1" ${f.pg < pags - 1 ? '' : 'disabled'}>Próxima ›</button></span></div>`;
+  ${pesMenuHtml(uf)}<div class="pag"><span>${n0(rows.length)} de ${n0(P.rows.length)} pessoas</span><span class="row"><button class="btn btn-s btn-sm" data-act="pg" data-uf="${uf}" data-d="-1" ${f.pg ? '' : 'disabled'}>‹ Anterior</button> Página ${f.pg + 1} de ${pags} <button class="btn btn-s btn-sm" data-act="pg" data-uf="${uf}" data-d="1" ${f.pg < pags - 1 ? '' : 'disabled'}>Próxima ›</button></span></div>`;
 }
 
 /* ---------- tabela editável genérica ---------- */
@@ -718,27 +721,34 @@ function prepPessoal(uf, rows, nomeArq) {
     .map(r => Object.fromEntries(PES_COLS.map(([k]) => [k, S(r[pos[k]])])));
   const outroUF = novos.filter(r => S(r.uf).trim() && NORM(r.uf) !== uf).length;
   const atual = state.pessoal[uf].rows, chave = r => S(r.tate).trim() && !TATE_PLACEHOLDER(r.tate) ? 'T:' + S(r.tate).trim() : S(r.cng).trim() && !SEM_INFO(r.cng) ? 'C:' + S(r.cng).trim() : 'N:' + NORM(r.nome);
-  const mapa = new Map(); atual.forEach(r => { const k = chave(r); if (!mapa.has(k)) mapa.set(k, []); mapa.get(k).push(r); });
+  const mapa = new Map(), poeChave = (k, r) => { if (!mapa.has(k)) mapa.set(k, []); if (!mapa.get(k).includes(r)) mapa.get(k).push(r); };
+  atual.forEach(r => { poeChave(chave(r), r); if (r.chaveCarga) poeChave(r.chaveCarga, r); });   // agente com TATE/CNG editada à mão continua sendo achado
+  let qMant = 0;
   const usados = new Set(); let qNovo = 0, qAlt = 0, qIg = 0, qStatus = 0;
   const plano = novos.map(n => {
     const c = (mapa.get(chave(n)) || []).find(r => !usados.has(r));
     if (!c) { qNovo++; return {n, c: null}; }
     usados.add(c);
-    const dif = PES_COLS.some(([k]) => S(c[k]) !== S(n[k]));
+    const ed = c.edit || {}, dif = PES_COLS.some(([k]) => !ed[k] && S(c[k]) !== S(n[k]));
+    if (PES_COLS.some(([k]) => ed[k] && S(c[k]) !== S(n[k]))) qMant++;
     if (dif) qAlt++; else qIg++;
-    if (S(c.status) !== S(n.status)) qStatus++;
+    if (!ed.status && S(c.status) !== S(n.status)) qStatus++;
     return {n, c};
   });
   const aus = atual.filter(r => !usados.has(r)).length;
-  return {tipo: 'pes', uf, nomeArq, plano, resumo: {total: novos.length, qNovo, qAlt, qIg, qStatus, aus, outroUF}};
+  return {tipo: 'pes', uf, nomeArq, plano, resumo: {total: novos.length, qNovo, qAlt, qIg, qStatus, aus, outroUF, qMant}};
 }
 function aplicarPessoal(p) {
   const P = state.pessoal[p.uf], dt = hoje(), vistos = new Set();
   p.plano.forEach(({n, c}) => {
     if (!c) { const r = {id: uid(), ...n, hist: [{data: dt, de: '', para: S(n.status), origem: 'carga'}], ausente: false}; P.rows.push(r); vistos.add(r); return; }
     vistos.add(c);
-    if (S(c.status) !== S(n.status)) (c.hist = c.hist || []).push({data: dt, de: S(c.status), para: S(n.status), origem: 'carga'});
-    PES_COLS.forEach(([k]) => c[k] = n[k]); c.ausente = false;
+    const ed = c.edit || {};
+    if (!ed.status && S(c.status) !== S(n.status)) (c.hist = c.hist || []).push({data: dt, de: S(c.status), para: S(n.status), origem: 'carga'});
+    c.planilha = {};
+    PES_COLS.forEach(([k]) => { if (ed[k]) c.planilha[k] = n[k]; else c[k] = n[k]; });   // campo editado à mão prevalece
+    if (!Object.keys(c.planilha).length) delete c.planilha;
+    c.ausente = false;
   });
   P.rows.forEach(r => { if (!vistos.has(r)) r.ausente = true; });
   P.carga = {data: dt, arquivo: p.nomeArq};
@@ -785,7 +795,7 @@ function previa(p) {
   if (p.tipo === 'pes') {
     const r = p.resumo;
     modal(`<h3>Carregar d_Pessoal ${p.uf} · prévia</h3><p class="hint">${esc(p.nomeArq)}</p>
-      <div class="cards" style="margin-top:10px"><div class="card vd"><div class="cl">Novos</div><div class="cv">${n0(r.qNovo)}</div></div><div class="card az"><div class="cl">Alterados</div><div class="cv">${n0(r.qAlt)}</div><div class="cs">${n0(r.qStatus)} com mudança de status</div></div><div class="card cz"><div class="cl">Sem mudança</div><div class="cv">${n0(r.qIg)}</div></div><div class="card am"><div class="cl">Não vieram no arquivo</div><div class="cv">${n0(r.aus)}</div><div class="cs">Continuam na base, marcados</div></div></div>
+      <div class="cards" style="margin-top:10px"><div class="card vd"><div class="cl">Novos</div><div class="cv">${n0(r.qNovo)}</div></div><div class="card az"><div class="cl">Alterados</div><div class="cv">${n0(r.qAlt)}</div><div class="cs">${n0(r.qStatus)} com mudança de status</div></div><div class="card cz"><div class="cl">Sem mudança</div><div class="cv">${n0(r.qIg)}</div></div><div class="card am"><div class="cl">Não vieram no arquivo</div><div class="cv">${n0(r.aus)}</div><div class="cs">Continuam na base, marcados</div></div></div>${r.qMant ? `<p class="hint" style="margin-top:6px">✏️ ${n0(r.qMant)} agente(s) com edição manual: os campos editados à mão são mantidos (ficam como ATENÇÃO se a planilha trouxer outro valor).</p>` : ''}
       ${r.outroUF ? `<div class="alerta al-crit">⚠ ${n0(r.outroUF)} linha(s) com UF diferente de ${p.uf}. Confira se é o arquivo certo.</div>` : ''}
       <p class="hint">Os dados entram exatamente como estão na planilha. Problemas aparecem no mini painel depois da carga.</p>
       <div class="btn-row"><button class="btn btn-s" data-act="fechar">Cancelar</button><button class="btn btn-p" data-act="confirmar">Confirmar carga</button></div>`);
@@ -2166,6 +2176,69 @@ async function audExtrair() {
 }
 
 /* =====================================================================
+   d_PESSOAL — menu ⋯ por agente, edição dos dados (Admin e Operador).
+   A edição manual prevalece sobre a planilha nas próximas cargas.
+   ===================================================================== */
+ui.pesMenu = null;
+const podeEditarPes = () => typeof podeEditar === 'function' ? podeEditar() : true;
+const NOME_CAMPO_PES = Object.fromEntries(PES_COLS);
+const camposEditados = r => Object.keys(r.edit || {}).filter(k => r.edit[k]);
+const chavePes = r => S(r.tate).trim() && !TATE_PLACEHOLDER(r.tate) ? 'T:' + S(r.tate).trim() : S(r.cng).trim() && !SEM_INFO(r.cng) ? 'C:' + S(r.cng).trim() : 'N:' + NORM(r.nome);
+
+function pesMenuHtml(uf) {
+  const m = ui.pesMenu; if (!m || m.uf !== uf) return '';
+  const r = state.pessoal[uf].rows.find(x => x.id === m.id); if (!r) return '';
+  return `<div class="cmenu" style="position:fixed;top:${m.y}px;left:${m.x}px">
+    ${podeEditarPes() ? `<button data-act="pesEditar" data-uf="${uf}" data-id="${r.id}">✏️ Editar dados</button>` : ''}
+    <button data-act="hist" data-uf="${uf}" data-id="${r.id}">🕘 Histórico</button></div>`;
+}
+
+function formEditarPessoa(uf, id) {
+  if (!podeEditarPes()) { toast('Edição permitida a Admin e Operador.', true); return; }
+  const r = state.pessoal[uf].rows.find(x => x.id === id); if (!r) return;
+  const ed = new Set(camposEditados(r));
+  const campo = ([k, l]) => {
+    const v = S(r[k]);
+    const inp = k === 'status'
+      ? `<select id="e_${k}">${(STATUS_LISTA.includes(v) ? STATUS_LISTA : [v, ...STATUS_LISTA]).map(s => `<option ${s === v ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>`
+      : `<input id="e_${k}" value="${esc(v)}" autocomplete="off">`;
+    const trava = ed.has(k) ? `<span class="hint" style="display:block;margin-top:2px">🔒 Editado à mão: a planilha não altera${r.planilha && r.planilha[k] !== undefined && S(r.planilha[k]) !== v ? ` (planilha traz "${esc(r.planilha[k])}")` : ''} · <label style="display:inline"><input type="checkbox" id="lib_${k}"> voltar a seguir a planilha</label></span>` : '';
+    return `<label class="fld">${l}${k === 'tate' || k === 'nome' ? ' *' : ''}${inp}${trava}</label>`;
+  };
+  modal(`<h3>Editar agente · d_Pessoal ${uf}</h3><p class="hint">${esc(r.nome)} · TATE ${esc(r.tate) || '—'}</p>
+    <div class="mgrid" style="margin-top:8px">${PES_COLS.map(campo).join('')}</div>
+    <p class="hint" style="margin-top:8px">O valor é gravado exatamente como digitado. Campos alterados aqui <b>prevalecem sobre a planilha</b> nas próximas cargas.<br>
+    ⚠ <b>Matrícula TATE</b> é a ligação com a base de serviço: se mudar, os serviços só voltam a ser encontrados quando a nova TATE vier na base.</p>
+    <div class="btn-row"><button class="btn btn-s" data-act="fechar">Cancelar</button><button class="btn btn-p" data-act="pesSalvarEd" data-uf="${uf}" data-id="${id}">Salvar alterações</button></div>`);
+}
+
+function salvarEdicaoPessoa(uf, id) {
+  if (!podeEditarPes()) return;
+  const P = state.pessoal[uf], r = P.rows.find(x => x.id === id); if (!r) return;
+  const novo = Object.fromEntries(PES_COLS.map(([k]) => [k, $('#e_' + k).value]));
+  if (!novo.tate.trim()) { toast('Informe a Matrícula TATE.', true); return; }
+  if (novo.tate.trim() !== S(r.tate).trim() && P.rows.some(x => x !== r && S(x.tate).trim() === novo.tate.trim())) { toast('Essa Matrícula TATE já existe em outro agente.', true); return; }
+  if (!novo.nome.trim()) { toast('Informe o nome.', true); return; }
+  const dt = hoje(), por = quemSou(), mud = PES_COLS.filter(([k]) => S(r[k]) !== novo[k]).map(([k]) => k);
+  const liberados = PES_COLS.map(([k]) => k).filter(k => $('#lib_' + k) && $('#lib_' + k).checked && !mud.includes(k));
+  if (!mud.length && !liberados.length) { fechar(); toast('Nada foi alterado.'); return; }
+  if ((mud.includes('tate') || mud.includes('cng')) && !r.chaveCarga) r.chaveCarga = chavePes(r);     // continua achando o agente na próxima carga
+  r.edit = r.edit || {}; r.alt = r.alt || [];
+  mud.forEach(k => {
+    r.alt.push({data: dt, campo: k, de: S(r[k]), para: novo[k], por});
+    if (k === 'status') (r.hist = r.hist || []).push({data: dt, de: S(r.status), para: novo.status, origem: 'manual'});
+    r[k] = novo[k]; r.edit[k] = true;
+  });
+  liberados.forEach(k => { delete r.edit[k]; r.alt.push({data: dt, campo: k, de: 'editado à mão', para: 'volta a seguir a planilha', por}); });
+  if (temAuditoria()) auditar('editou agente', {uf, tate: S(r.tate), campos: mud.map(k => NOME_CAMPO_PES[k]), liberados: liberados.map(k => NOME_CAMPO_PES[k])});
+  marcarEdicao('pes' + uf); fechar(); salvar(); render();
+  toast(mud.length ? `Agente atualizado (${mud.length} campo(s)).` : 'Campos liberados para a planilha.');
+}
+// fecha o menu ⋯ ao clicar fora ou rolar a tela
+document.addEventListener('click', e => { if (ui.pesMenu && !e.target.closest('.cmenu,[data-act=pesMenu]')) { ui.pesMenu = null; render(); } }, true);
+window.addEventListener('scroll', () => { if (ui.pesMenu) { ui.pesMenu = null; render(); } }, true);
+
+/* =====================================================================
    VERSÃO PUBLICADA — login, perfis e dados no Supabase
    (modelo do Painel de Faturamento Vs2)
    ===================================================================== */
@@ -2538,7 +2611,10 @@ document.addEventListener('click', async e => {
     case 'delLinha': { const arr = blocos()[b.dataset.b]; if (confirm('Remover esta linha incluída no painel?')) { arr.splice(+b.dataset.i, 1); salvar(); render(); } break; }
     case 'addPes': formPessoa(uf); break;
     case 'salvarPessoa': salvarPessoa(uf); break;
-    case 'hist': verHist(uf, b.dataset.id); break;
+    case 'hist': ui.pesMenu = null; fechar(); verHist(uf, b.dataset.id); break;
+    case 'pesMenu': { const rc = b.getBoundingClientRect(); ui.pesMenu = ui.pesMenu && ui.pesMenu.id === b.dataset.id ? null : {uf, id: b.dataset.id, x: Math.max(8, Math.min(window.innerWidth - 200, rc.right - 190)), y: Math.min(window.innerHeight - 100, rc.bottom + 4)}; render(); break; }
+    case 'pesEditar': ui.pesMenu = null; render(); formEditarPessoa(uf, b.dataset.id); break;
+    case 'pesSalvarEd': salvarEdicaoPessoa(uf, b.dataset.id); break;
     case 'confirmarServ': confirmarServ(); break;
     case 'servSel': ui.serv = {uf, mes: b.dataset.mes}; ui.sel = null; if (b.dataset.ir) ui.view = 'importar'; render(); break;
     case 'servDel': ui.imp.mes = b.dataset.mes; impExcluir('serv' + uf); break;
@@ -2657,8 +2733,9 @@ function salvarPessoa(uf) {
 function verHist(uf, id) {
   const r = state.pessoal[uf].rows.find(x => x.id === id); if (!r) return;
   const h = r.hist || [];
-  modal(`<h3>Histórico de status</h3><p class="hint">${esc(r.nome)} · TATE ${esc(r.tate) || '—'}</p>
-    <div class="tbox" style="margin-top:10px"><table><thead><tr><th>Data</th><th>De</th><th>Para</th><th>Origem</th></tr></thead><tbody>${h.slice().reverse().map(x => `<tr><td>${esc(x.data)}</td><td>${esc(x.de) || '—'}</td><td>${esc(x.para)}</td><td>${x.origem === 'carga' ? 'Carga de planilha' : 'Alteração manual'}</td></tr>`).join('') || '<tr><td colspan="4" class="vazio">Sem registros</td></tr>'}</tbody></table></div>
+  modal(`<h3>Histórico do agente</h3><p class="hint">${esc(r.nome)} · TATE ${esc(r.tate) || '—'}</p>
+    <div class="sec" style="margin-top:10px">Status</div><div class="tbox"><table><thead><tr><th>Data</th><th>De</th><th>Para</th><th>Origem</th></tr></thead><tbody>${h.slice().reverse().map(x => `<tr><td>${esc(x.data)}</td><td>${esc(x.de) || '—'}</td><td>${esc(x.para)}</td><td>${x.origem === 'carga' ? 'Carga de planilha' : 'Alteração manual'}</td></tr>`).join('') || '<tr><td colspan="4" class="vazio">Sem registros</td></tr>'}</tbody></table></div>
+    <div class="sec">Alterações de dados</div><div class="tbox"><table><thead><tr><th>Data</th><th>Campo</th><th>De</th><th>Para</th><th>Quem</th></tr></thead><tbody>${(r.alt || []).slice().reverse().map(x => `<tr><td>${esc(x.data)}</td><td>${esc(NOME_CAMPO_PES[x.campo] || x.campo)}</td><td>${esc(x.de) || '—'}</td><td>${esc(x.para) || '—'}</td><td>${esc(x.por) || '—'}</td></tr>`).join('') || '<tr><td colspan="5" class="vazio">Nenhuma edição manual</td></tr>'}</tbody></table></div>
     <div class="btn-row"><button class="btn btn-s" data-act="fechar">Fechar</button></div>`);
 }
 
