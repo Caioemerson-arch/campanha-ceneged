@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-mBwGEL8lyQMLIhf4aEB4/i0uo9r5nknD9dZSgTJBhNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-Ok4/Z4/hYd8zykyqb3dlxpG9TqQSYBcILPdhp7CgPNg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>Campanha Operacional e Administrativa - CENEGED MA/PI</title>
@@ -140,6 +140,32 @@ select:focus,input:focus{outline:none;border-color:var(--vm)}
 .sb-un{display:flex;flex-direction:column;min-width:0}.sb-un b{color:#fff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sb-un span{color:rgba(255,255,255,.45);font-size:10px}
 .sb-ub{grid-column:1/-1;font-size:10px;color:rgba(255,255,255,.4)}.sb-ub .lnk{color:rgba(255,255,255,.7);font-size:10px}
 .sidebar.recolhida .sb-user{display:none}
+/* IMPORTAR DADOS */
+.imp-top{display:grid;grid-template-columns:110px minmax(0,1fr);gap:18px;align-items:center}
+.trilha{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.tr-ok,.tr-pe{border-top:4px solid var(--vd);background:var(--bg);border-radius:0 0 6px 6px;padding:7px 6px;font-size:11px;text-align:left;font-family:inherit;color:var(--pt)}
+.tr-pe{border-top-color:var(--vm);background:var(--br);border:1px dashed var(--bd);border-top:4px solid var(--vm);cursor:pointer}
+.tr-pe:hover{background:#fdf3f4}.tr-cta{color:var(--vm);font-weight:700;margin-top:2px}
+.ic-ok{color:var(--vd);font-weight:700}.ic-pe{color:var(--vm);font-weight:700}
+.dropz{border:2px dashed var(--bd);border-radius:var(--r2);padding:14px;text-align:center;color:var(--tx2);font-size:12px;margin:1rem 0 10px;cursor:pointer;background:var(--br)}
+.dropz:hover,.dropz.drag{border-color:var(--vm);background:#fdf3f4;color:var(--pt)}
+.fcards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.fcard{position:relative;background:var(--br);border:1px solid var(--bd);border-top:3px solid var(--bd);border-radius:var(--r2);padding:10px}
+.fcard.st-ok{border-top-color:var(--vd)}.fcard.st-pend{border-top-color:#BA7517}.fcard.st-falta{border-top-color:var(--vm)}.fcard.st-futura{border-top-color:var(--bd);opacity:.8}
+.fc-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12px}
+.fc-m{background:none;border:none;font-size:16px;cursor:pointer;color:var(--tx2);padding:0 4px;line-height:1}
+.fc-m:hover{color:var(--pt)}
+.cmenu{position:absolute;top:34px;right:8px;z-index:20;background:var(--br);border:1px solid var(--bd);border-radius:var(--r2);box-shadow:0 6px 18px rgba(0,0,0,.12);min-width:190px;padding:4px}
+.cmenu button{display:block;width:100%;text-align:left;background:none;border:none;padding:7px 10px;font-family:inherit;font-size:12px;cursor:pointer;border-radius:4px;color:var(--pt)}
+.cmenu button:hover{background:var(--bg)}.cmenu .perigo{color:#A32D2D}
+.stepper{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 12px}
+.stepper div{border-top:3px solid var(--bd);padding-top:5px;font-size:11px;color:var(--tx2)}.stepper b{display:block;color:var(--tx2)}
+.stepper .feito{border-top-color:var(--vd)}.stepper .atual{border-top-color:var(--vm)}.stepper .atual b{color:var(--pt)}
+.wiz-lista{margin:8px 0 4px 18px;font-size:13px;line-height:1.8}
+.risco{background:#fcebeb;border:1px solid #f0b4b4;border-radius:var(--r2);padding:12px 14px;color:#791F1F;font-size:13px}
+.risco h3{color:#A32D2D;margin-bottom:6px}.risco ul{margin:6px 0 6px 18px;line-height:1.7}
+.btn-perigo{background:#A32D2D;color:#fff;border:none}.btn-perigo:hover{background:#791F1F}
+@media (max-width:1100px){.fcards{grid-template-columns:repeat(3,minmax(0,1fr))}.trilha{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* PAINEL PRINCIPAL */
 .fxbar{display:flex;height:22px;border-radius:var(--r2);overflow:hidden;background:var(--bg)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
@@ -986,11 +1012,13 @@ async function confirmarServ() {
   try {
     state.servIndex = state.servIndex || [];
     for (const {M, R} of p.res) {
+      const ant = state.servIndex.find(x => x.uf === p.uf && x.mes === M.mes);
+      if (ant) { loading(true, 'Guardando a versão anterior…'); const velho = await getServ(p.uf, M.mes); if (velho) await DB.set(servPrevKey(p.uf, M.mes), velho); loading(true, 'Gravando…'); }
       await DB.set(servKey(p.uf, M.mes), M); servCache.set(servKey(p.uf, M.mes), M);
       state.servIndex = state.servIndex.filter(x => !(x.uf === p.uf && x.mes === M.mes));
       state.servIndex.push({uf: p.uf, mes: M.mes, arquivo: M.arquivo, data: M.data, linhas: M.n, servicos: R.tot.tServ, agentes: M.dic.ag.length});
       registrarServ(M, R);
-      ui.serv = {uf: p.uf, mes: M.mes};
+      state.hist[0].anterior = ant ? {...ant} : null;
     }
     const sairam = await podarMeses(p.uf);
     loading(true, 'Publicando resultados…');
@@ -1001,7 +1029,6 @@ async function confirmarServ() {
   finally { loading(false); }
 }
 async function removerMes(uf, mes) {
-  if (!confirm(`Remover a base de serviço ${uf} de ${mesNome(mes)}?`)) return;
   await DB.del(servKey(uf, mes)); servCache.delete(servKey(uf, mes)); await despublicar(uf, mes); auditar('removeu base de serviço', {uf, mes});
   state.servIndex = (state.servIndex || []).filter(x => !(x.uf === uf && x.mes === mes));
   (state.hist || []).forEach(x => { if (x.tab === 'serv' && x.uf === uf && x.mes === mes && x.sit === 'Ativa') x.sit = 'Removida'; });
@@ -1539,8 +1566,8 @@ async function _registrarVersao(tab, origem, arquivo) {
   const dados = JSON.parse(JSON.stringify(parteDe(tab))), iss = issuesDe(tab), dia = new Date().toLocaleDateString('pt-BR');
   const ult = state.hist.find(h => h.tab === tab);
   let h;
-  if (origem === 'manual' && ult && ult.origem === 'manual' && ult.dia === dia) { h = ult; h.quando = hoje(); }     // edições do mesmo dia = 1 versão
-  else { h = {id: uid(), tab, uf: TAB_UF(tab), origem, arquivo: arquivo || '', dia, quando: hoje()}; state.hist.unshift(h); }
+  if (origem === 'manual' && ult && ult.origem === 'manual' && ult.dia === dia) { h = ult; h.quando = hoje(); h.por = quemSou(); }     // edições do mesmo dia = 1 versão
+  else { h = {id: uid(), tab, uf: TAB_UF(tab), origem, arquivo: arquivo || '', dia, quando: hoje(), por: quemSou()}; state.hist.unshift(h); }
   h.linhas = linhasDe(tab, dados); h.crit = conta(iss, 'crit'); h.alert = conta(iss, 'alert');
   await DB.set(verKey(h.id), dados);
   const sobra = state.hist.filter(x => x.tab === tab).slice(HIST_MAX_TAB);
@@ -1560,7 +1587,7 @@ function registrarServ(M, R) {
   state.hist = state.hist || [];
   state.hist.forEach(x => { if (x.tab === 'serv' && x.uf === M.uf && x.mes === M.mes && x.sit === 'Ativa') x.sit = 'Substituída'; });
   state.hist.unshift({id: uid(), tab: 'serv', uf: M.uf, mes: M.mes, origem: 'carga', arquivo: M.arquivo, quando: hoje(), linhas: M.n, agentes: M.dic.ag.length,
-    servicos: R.tot.tServ, pts: ptsPlanilha(M), crit: R.pend.length, alert: R.div.length + R.fora.length + R.semPeso.length, sit: 'Ativa'});
+    servicos: R.tot.tServ, pts: ptsPlanilha(M), crit: R.pend.length, alert: R.div.length + R.fora.length + R.semPeso.length, sit: 'Ativa', por: quemSou()});
   const doUF = state.hist.filter(x => x.tab === 'serv' && x.uf === M.uf), fora = new Set(doUF.slice(HIST_MAX_SERV).map(x => x.id));
   state.hist = state.hist.filter(x => !fora.has(x.id));
 }
@@ -1573,6 +1600,7 @@ async function podarMeses(uf) {
   for (const m of sai) {
     await DB.del(servKey(uf, m)); servCache.delete(servKey(uf, m)); await despublicar(uf, m);
     state.servIndex = state.servIndex.filter(x => !(x.uf === uf && x.mes === m));
+    await DB.del(servPrevKey(uf, m));
     (state.hist || []).forEach(x => { if (x.tab === 'serv' && x.uf === uf && x.mes === m && x.sit === 'Ativa') x.sit = 'Fora dos 4 meses'; });
   }
   return sai;
@@ -1677,6 +1705,312 @@ async function importarBackup(texto) {
 }
 
 /* =====================================================================
+   IMPORTAR DADOS — checklist do mês, cards das fontes, assistente em 4 passos,
+   desfazer e excluir com alerta de risco, atividade recente
+   ===================================================================== */
+ui.imp = {mes: '', menu: null, tudo: false};
+ui.wiz = null;
+const servPrevKey = (uf, mes) => `servprev|${uf}|${mes}`;
+const quemSou = () => (typeof EU !== 'undefined' && EU) ? (S(EU.nome) || EU.email) : '';
+const temAuditoria = () => typeof auditar === 'function';
+const temNuvem = () => typeof publicar === 'function';
+const podeBackup = () => typeof ehAdmin === 'function' ? ehAdmin() : true;
+ORIGEM_NOME.exclusao = 'Exclusão';
+const TIPOS_CARGA = [['servMA', 'Base de serviço MA'], ['servPI', 'Base de serviço PI'], ['pesMA', 'd_Pessoal MA'], ['pesPI', 'd_Pessoal PI'], ['cri', 'Critérios e Pesos'], ['fai', 'Faixas e Fator'], ['bon', 'Bônus Cenira']];
+const TIPO_NOME = Object.fromEntries(TIPOS_CARGA);
+const TIPO_AJUDA = {
+  servMA: 'Planilha A1_Serviço do MA (exportada do sistema). Substitui só o mês do arquivo; a versão anterior do mês fica guardada para Desfazer. A Negociação não conta.',
+  servPI: 'Planilha A1_Serviço do PI (exportada do sistema). Substitui só o mês do arquivo; a versão anterior do mês fica guardada para Desfazer. A Negociação não conta.',
+  pesMA: 'Planilha d_Pessoal do MA, no mesmo modelo da extração. Inclui novos, atualiza alterados; quem não vier no arquivo continua, marcado.',
+  pesPI: 'Planilha d_Pessoal do PI, no mesmo modelo da extração. Inclui novos, atualiza alterados; quem não vier no arquivo continua, marcado.',
+  cri: 'Planilha de Critérios e Pesos (blocos A1, A2, A2.1, B1, B1.1). Substitui a tabela atual; a atual fica no histórico.',
+  fai: 'Planilha de Faixas e Fator. Substitui a tabela atual; a atual fica no histórico. O Fator K entra exatamente como está.',
+  bon: 'Planilha de Bônus Cenira (D1, D2, D3). Substitui a tabela atual; a atual fica no histórico.'
+};
+function adivinharTipo(nome) {
+  const n = NORM(nome), uf = /(^|[^A-Z])PI([^A-Z]|$)/.test(n) ? 'PI' : 'MA';
+  if (/PESSOAL/.test(n)) return 'pes' + uf;
+  if (/SERVI|A1_/.test(n)) return 'serv' + uf;
+  if (/CRITERIO/.test(n)) return 'cri';
+  if (/FAIXA/.test(n)) return 'fai';
+  if (/BONUS/.test(n)) return 'bon';
+  return '';
+}
+function mesesImp() {
+  const ms = new Set((state.servIndex || []).map(x => x.mes)); ms.add(new Date().toISOString().slice(0, 7));
+  return [...ms].sort().reverse();
+}
+const ultimaVersao = tab => (state.hist || []).find(x => x.tab === tab);
+const dataCurta = s => S(s).split(',')[0].slice(0, 5);
+
+/* ---------- situação de cada fonte ---------- */
+function fontes(mes) {
+  const si = state.servIndex || [], H = state.hist || [];
+  const serv = uf => {
+    const x = si.find(y => y.uf === uf && y.mes === mes), h = H.find(y => y.tab === 'serv' && y.uf === uf && y.mes === mes && y.sit === 'Ativa');
+    if (!x) return {chave: 'serv' + uf, nome: 'Serviço ' + uf, st: 'falta', info: mesNome(mes), tipo: 'serv' + uf};
+    const crit = h && h.crit ? h.crit : 0;
+    return {chave: 'serv' + uf, nome: 'Serviço ' + uf, st: crit ? 'pend' : 'ok', crit, info: `${mesNome(mes)} · ${dataCurta(x.data)}`, tipo: 'serv' + uf, uf, mes, h};
+  };
+  const tab = (t, nome) => {
+    const p = parteDe(t), n = linhasDe(t, p), v = ultimaVersao(t);
+    if (!n) return {chave: t, nome, st: 'falta', info: v && v.origem === 'exclusao' ? 'Esvaziada · ' + dataCurta(v.quando) : '—', tipo: t, tab: t};
+    const crit = conta(issuesDe(t), 'crit');
+    return {chave: t, nome, st: crit ? 'pend' : 'ok', crit, info: `${n0(n)} ${t.startsWith('pes') ? 'pessoas' : 'linhas'} · ${v ? dataCurta(v.quando) : '—'}`, tipo: t, tab: t};
+  };
+  const futura = (chave, nome) => ({chave, nome, st: 'futura', info: 'Aguardando o modelo da planilha', futura: true});
+  return [serv('MA'), serv('PI'), tab('pesMA', 'd_Pessoal MA'), tab('pesPI', 'd_Pessoal PI'), tab('cri', 'Critérios e Pesos'), tab('fai', 'Faixas e Fator'), tab('bon', 'Bônus Cenira'),
+    futura('cnl', 'CNL'), futura('refat', 'Refat. / Reclamação'), futura('desc', 'Descontos')];
+}
+
+/* ---------- tela ---------- */
+function vImportar() {
+  const I = ui.imp, meses = mesesImp(); if (!meses.includes(I.mes)) I.mes = meses[0];
+  const F = fontes(I.mes), by = Object.fromEntries(F.map(f => [f.chave, f]));
+  const pronto = f => f.st === 'ok' || f.st === 'pend';
+  const trilha = [
+    {nome: 'Serviço MA', ok: pronto(by.servMA), data: by.servMA.h ? dataCurta(by.servMA.h.quando) : '', tipo: 'servMA'},
+    {nome: 'Serviço PI', ok: pronto(by.servPI), data: by.servPI.h ? dataCurta(by.servPI.h.quando) : '', tipo: 'servPI'},
+    {nome: 'd_Pessoal', ok: pronto(by.pesMA) && pronto(by.pesPI), data: [ultimaVersao('pesMA'), ultimaVersao('pesPI')].filter(Boolean).map(v => dataCurta(v.quando))[0] || '', tipo: !pronto(by.pesMA) ? 'pesMA' : 'pesPI'},
+    {nome: 'Tabelas Base', ok: ['cri', 'fai', 'bon'].every(t => pronto(by[t])), data: ultimaVersao('cri') ? dataCurta(ultimaVersao('cri').quando) : '', tipo: ['cri', 'fai', 'bon'].find(t => !pronto(by[t])) || 'cri'},
+    {nome: 'CNL', ok: false, futura: true}, {nome: 'Refat./Recl.', ok: false, futura: true}, {nome: 'Descontos', ok: false, futura: true}];
+  const feitos = trilha.filter(x => x.ok).length, falta = trilha.filter(x => !x.ok).map(x => x.nome);
+  const C = 2 * Math.PI * 44, arco = C * feitos / trilha.length;
+  const etapa = x => x.ok
+    ? `<div class="tr-ok"><span class="ic-ok">✓</span><div>${x.nome}</div><div class="hint">${esc(x.data)}</div></div>`
+    : `<button class="tr-pe" data-act="${x.futura ? 'impFutura' : 'wizAbrir'}" data-tipo="${x.tipo || ''}"><span class="ic-pe">⬆</span><div>${x.nome}</div><div class="tr-cta">${x.futura ? 'Aguardando modelo' : 'Carregar'}</div></button>`;
+  const topo = `<div class="gbox imp-top">
+    <svg width="104" height="104" viewBox="0 0 110 110" role="img" aria-label="${feitos} de ${trilha.length} prontos"><circle cx="55" cy="55" r="44" fill="none" stroke="var(--bd)" stroke-width="10"/><circle cx="55" cy="55" r="44" fill="none" stroke="var(--vd)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${arco.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 55 55)"/><text x="55" y="53" text-anchor="middle" font-size="22" font-weight="700" fill="var(--pt)">${feitos}/${trilha.length}</text><text x="55" y="71" text-anchor="middle" font-size="11" fill="var(--tx2)">prontos</text></svg>
+    <div style="min-width:0">
+      <div class="bar" style="margin-bottom:8px"><span class="row" style="align-items:center"><b style="font-size:14px">Fechamento de</b>
+        <select data-act-change="impMes">${meses.map(m => `<option value="${m}" ${m === I.mes ? 'selected' : ''}>${mesNome(m)}</option>`).join('')}</select>
+        ${falta.length ? `<span class="pill p-alert">Faltam ${falta.length}</span>` : '<span class="pill p-ok">Mês completo</span>'}</span>
+        <span class="hint">${falta.length ? 'Clique numa etapa vermelha para carregar' : ''}</span></div>
+      <div class="trilha">${trilha.map(etapa).join('')}</div>
+    </div></div>`;
+  const badge = f => ({ok: '<span class="pill p-ok">Atualizada</span>', pend: `<span class="pill p-alert">${n0(f.crit)} crítico(s)</span>`, falta: '<span class="pill p-crit">Falta carregar</span>', futura: '<span class="pill p-cz">Aguardando modelo</span>'})[f.st];
+  const menu = f => {
+    if (I.menu !== f.chave) return '';
+    if (f.futura) return `<div class="cmenu"><button data-act="impFutura">Como enviar o modelo</button></div>`;
+    const temDados = f.st === 'ok' || f.st === 'pend';
+    const desf = f.tab ? (state.hist || []).filter(x => x.tab === f.tab).length > 1 : !!(f.h);
+    return `<div class="cmenu">
+      <button data-act="wizAbrir" data-tipo="${f.tipo}">⬆ Carregar nova</button>
+      ${f.uf && temDados ? `<button data-act="impVer" data-uf="${f.uf}" data-mes="${f.mes}">🔍 Ver recálculo e alertas</button>` : ''}
+      ${desf ? `<button data-act="impDesfazer" data-chave="${f.chave}">↶ Desfazer última</button>` : ''}
+      <button data-act="impHist" data-f="${f.tab ? (f.tab.startsWith('pes') ? 'pes' : f.tab) : 'serv'}">🕘 Ver histórico</button>
+      ${temDados ? `<button class="perigo" data-act="impExcluir" data-chave="${f.chave}">⚠ Excluir</button>` : ''}</div>`;
+  };
+  const cards = `<div id="dropZone" class="dropz" data-act="wizAbrir" data-tipo=""><b>⬆ Solte a planilha aqui</b> ou clique para escolher · o painel reconhece se é base de serviço, d_Pessoal ou Tabela Base pelo nome do arquivo</div>
+  <div class="fcards">${F.map(f => `<div class="fcard st-${f.st}${I.menu === f.chave ? ' aberto' : ''}">
+    <div class="fc-h"><b>${f.nome}</b><button class="fc-m" data-act="impMenu" data-chave="${f.chave}" aria-label="Ações de ${f.nome}">⋯</button></div>
+    ${badge(f)}<div class="hint" style="margin-top:4px">${esc(f.info)}</div>${menu(f)}</div>`).join('')}</div>`;
+  let det = '';
+  if (ui.serv) {
+    const M = servCache.get(servKey(ui.serv.uf, ui.serv.mes));
+    if (M === undefined) { getServ(ui.serv.uf, ui.serv.mes).then(() => render()); det = '<div class="msg-apuracao">Carregando a base…</div>'; }
+    else if (!M) ui.serv = null;
+    else det = `<div class="gbox" style="margin-top:1rem"><div class="bar"><b>Recálculo e alertas</b><button class="lnk" data-act="impFecharDet">Fechar</button></div>${vServDetalhe(M)}</div>`;
+  }
+  return topo + cards + det + vAtividade() + (podeBackup() ? vBackupImp() : '');
+}
+function vAtividade() {
+  const I = ui.imp, H = state.hist || [], f = ui.hist.f;
+  const ts = q => { const m = S(q).match(/(\d{2})\/(\d{2})\/(\d{4}),?\s*(\d{2}):(\d{2})(?::(\d{2}))?/); return m ? new Date(+m[3], m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0)).getTime() : 0; };
+  const ord = H.map((x, i) => [x, i]).sort((a, b) => ts(b[0].quando) - ts(a[0].quando) || a[1] - b[1]).map(a => a[0]);
+  const lst = I.tudo ? ord.filter(x => !f || (f === 'pes' ? x.tab.startsWith('pes') : x.tab === f)) : ord.slice(0, 5);
+  const ativaTab = new Set(TABS_BASE.map(t => (H.find(x => x.tab === t) || {}).id));
+  const acao = x => {
+    if (x.origem === 'exclusao') return ['Exclusão', 'p-crit'];
+    if (x.tab === 'serv') return x.sit === 'Desfeita' ? ['Desfeita', 'p-cz'] : ['Carga', 'p-ok'];
+    return {carga: ['Carga', 'p-ok'], manual: ['Edição', 'p-aten'], restauracao: ['Versão', 'p-cz'], inicial: ['Versão', 'p-cz'], backup: ['Versão', 'p-cz']}[x.origem] || ['Versão', 'p-cz'];
+  };
+  const oque = x => x.tab === 'serv'
+    ? `Serviço ${x.uf} · ${mesNome(x.mes)}${x.linhas ? ' · ' + n0(x.linhas) + ' linhas' : ''}${x.crit ? ` · <span style="color:#A32D2D">${n0(x.crit)} críticos</span>` : ''}${x.sit && !['Ativa', 'Excluída', 'Desfeita'].includes(x.sit) ? ` · <span class="hint">${esc(x.sit)}</span>` : ''}`
+    : `${TAB_NOME[x.tab]}${x.uf ? ' ' + x.uf : ''}${x.arquivo ? ' · ' + esc(x.arquivo) : ''}${x.origem === 'exclusao' ? '' : ' · ' + n0(x.linhas) + ' linhas'}`;
+  const botao = x => {
+    if (x.origem === 'exclusao' && x.tab === 'serv') return '<span class="hint">—</span>';
+    if (x.tab === 'serv') {
+      const ultima = H.find(y => y.tab === 'serv' && y.uf === x.uf && y.mes === x.mes && y.origem === 'carga' && y.sit !== 'Desfeita');
+      return x.sit === 'Ativa' && ultima && ultima.id === x.id ? `<button class="lnk" data-act="desfazerServ" data-id="${x.id}">↶ Desfazer</button>` : '<span class="hint">—</span>';
+    }
+    if (ativaTab.has(x.id)) return H.filter(y => y.tab === x.tab).length > 1 ? `<button class="lnk" data-act="impDesfazer" data-chave="${x.tab}">↶ Desfazer</button>` : '<span class="hint">—</span>';
+    return `<button class="lnk" data-act="histRestaurar" data-id="${x.id}">🕘 Restaurar</button>`;
+  };
+  const chip = (v, l) => `<button class="chip ${f === v ? 'on' : ''}" data-act="histF" data-v="${v}">${l}</button>`;
+  return `<div class="bar" style="margin-top:1.2rem"><span class="sec" style="margin:0">Atividade recente ${fx('Regra', `Tabelas Base: guarda as ${HIST_MAX_TAB} últimas versões de cada uma. Base de serviço: ${SERV_MESES} últimos meses e 1 versão anterior de cada mês (para Desfazer).`)}</span>
+    <button class="lnk" data-act="tlTudo">${I.tudo ? 'Ver só as últimas 5' : 'Ver tudo'}</button></div>
+  ${I.tudo ? `<div class="chips" style="margin-bottom:8px">${chip('', 'Todas')}${chip('serv', 'Base de serviço')}${chip('pes', 'd_Pessoal')}${chip('cri', 'Critérios')}${chip('fai', 'Faixas')}${chip('bon', 'Bônus')}</div>` : ''}
+  <div class="tbox"><table><thead><tr><th style="width:120px">Quando</th><th style="width:130px">Quem</th><th style="width:90px">Ação</th><th>O quê</th><th style="width:110px"></th></tr></thead><tbody>
+  ${lst.map(x => { const [a, c] = acao(x); return `<tr><td>${esc(x.quando)}</td><td>${esc(x.por || '—')}</td><td><span class="pill ${c}">${a}</span></td><td class="wrap">${oque(x)}</td><td>${botao(x)}</td></tr>`; }).join('') || '<tr><td colspan="5" class="vazio">Nenhuma ação registrada.</td></tr>'}
+  </tbody></table></div>`;
+}
+function vBackupImp() {
+  return `<div class="sec" style="margin-top:1.2rem">Backup</div>
+  <div class="gbox"><p class="hint">Baixa uma cópia dos dados em .json para guardar. <b>Contém nomes e matrículas: não compartilhe.</b> "Importar backup" substitui os dados atuais pelos do arquivo.</p>
+    <div class="row" style="margin-top:10px"><button class="btn btn-s" data-act="bkpExp">Backup das Tabelas Base</button><button class="btn btn-vd" data-act="bkpFull">Backup completo</button><button class="btn btn-s" data-act="bkpImp">Importar backup</button></div></div>`;
+}
+
+/* ---------- assistente de carga em 4 passos ---------- */
+function stepper(n) {
+  const nomes = ['Escolher', 'Conferir', 'Confirmar', 'Pronto'], ajuda = ['Tipo e arquivo', 'Prévia e erros', 'O que vai mudar', 'Desfazer em 1 clique'];
+  return `<div class="stepper">${nomes.map((x, i) => `<div class="${i + 1 < n ? 'feito' : i + 1 === n ? 'atual' : ''}"><b>${i + 1} · ${x}</b><span>${ajuda[i]}</span></div>`).join('')}</div>`;
+}
+function wizAbrir(tipo, file) {
+  ui.wiz = {tipo: tipo || (file ? adivinharTipo(file.name) : ''), file: file || null, p: null};
+  ui.imp.menu = null; wizPasso1();
+}
+function wizPasso1() {
+  const W = ui.wiz;
+  modal(`<h3>Carregar planilha</h3>${stepper(1)}
+    <label class="fld">Tipo de planilha<select id="wizTipo" data-act-change="wizTipo"><option value="">Escolha…</option>${TIPOS_CARGA.map(([k, l]) => `<option value="${k}" ${k === W.tipo ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    ${W.tipo ? `<div class="alerta al-info" style="margin-top:8px"><span>ℹ</span><span>${TIPO_AJUDA[W.tipo]}</span></div>` : ''}
+    <div class="row" style="margin-top:10px;align-items:center"><button class="btn btn-s" data-act="wizEscolher">Escolher arquivo</button><span class="hint">${W.file ? '📄 ' + esc(W.file.name) : 'Nenhum arquivo escolhido'}</span></div>
+    <input type="file" id="wizArq" accept=".xlsx" style="display:none">
+    <div class="btn-row"><button class="btn btn-s" data-act="fechar">Cancelar</button><button class="btn btn-p" data-act="wizContinuar">Continuar →</button></div>`);
+}
+async function wizContinuar() {
+  const W = ui.wiz; if (!W) return;
+  if (!W.tipo) { toast('Escolha o tipo de planilha.', true); return; }
+  if (!W.file) { toast('Escolha o arquivo.', true); return; }
+  loading(true, 'Abrindo arquivo…');
+  try {
+    if (W.tipo.startsWith('serv')) {
+      const rows = await XLSX.read(await W.file.arrayBuffer(), (t, p) => loading(true, `${t} ${Math.round(p * 100)}%`));
+      loading(true, 'Conferindo pelas Tabelas Base…'); await new Promise(r => setTimeout(r, 0));
+      W.p = prepServico(W.tipo.slice(4), rows, W.file.name);
+    } else {
+      const rows = await lerArquivo(W.file), f = W.file.name;
+      W.p = {pesMA: () => prepPessoal('MA', rows, f), pesPI: () => prepPessoal('PI', rows, f), cri: () => prepCriterios(rows, f), fai: () => prepFaixas(rows, f), bon: () => prepBonus(rows, f)}[W.tipo]();
+    }
+    wizPasso2();
+  } catch (err) { toast(err.message || 'Não foi possível ler o arquivo.', true); console.error(err); }
+  finally { loading(false); }
+}
+function wizPasso2() {
+  const W = ui.wiz; if (!W || !W.p) return;
+  if (W.p.tipo === 'serv') previaServico(W.p); else previa(W.p);
+  const m = $('#modal'), h3 = m.querySelector('h3');
+  if (h3) h3.insertAdjacentHTML('afterend', stepper(2));
+  const br = m.querySelector('.btn-row');
+  if (br) br.innerHTML = '<button class="btn btn-s" data-act="wizVoltar1">← Voltar</button><button class="btn btn-s" data-act="fechar">Cancelar</button><button class="btn btn-p" data-act="wizPasso3">Continuar →</button>';
+}
+function wizPasso3() {
+  const W = ui.wiz, p = W && W.p; if (!p) return;
+  let itens = [];
+  if (p.tipo === 'serv') {
+    p.res.forEach(({M}) => {
+      const ex = (state.servIndex || []).find(x => x.uf === p.uf && x.mes === M.mes);
+      itens.push(ex ? `Substitui a base ${p.uf} de <b>${mesNome(M.mes)}</b> (carregada em ${esc(ex.data)}). A versão atual fica guardada para <b>Desfazer</b>.` : `Inclui a base ${p.uf} de <b>${mesNome(M.mes)}</b> (${n0(M.n)} linhas).`);
+    });
+    const sai = mesesQueSaem(p.uf, p.res.map(x => x.M.mes));
+    if (sai.length) itens.push(`<span style="color:#A32D2D">Limite de ${SERV_MESES} meses: ${sai.map(mesNome).join(', ')} do ${p.uf} sai.</span>`);
+    if (temNuvem()) itens.push('Os resultados são publicados para gestores e visualizadores.');
+  } else {
+    const tab = p.tipo === 'pes' ? 'pes' + p.uf : p.tipo, antes = linhasDe(tab, parteDe(tab));
+    itens.push(`${p.tipo === 'pes' ? 'Atualiza' : 'Substitui'} <b>${TIPO_NOME[W.tipo]}</b> (hoje com ${n0(antes)} linhas).`);
+    itens.push(`A versão atual fica no histórico (${HIST_MAX_TAB} últimas) para <b>Desfazer</b>.`);
+    if (temNuvem()) itens.push('Para gestores e visualizadores verem o efeito, use "Publicar resultados" no Painel Principal.');
+  }
+  modal(`<h3>Confirmar carga · ${TIPO_NOME[W.tipo]}</h3>${stepper(3)}<p class="hint">${esc(W.file ? W.file.name : '')}</p>
+    <ul class="wiz-lista">${itens.map(x => `<li>${x}</li>`).join('')}</ul>
+    <div class="btn-row"><button class="btn btn-s" data-act="wizVoltar2">← Voltar</button><button class="btn btn-s" data-act="fechar">Cancelar</button><button class="btn btn-p" data-act="wizConfirmar">Confirmar carga</button></div>`);
+}
+async function wizConfirmar() {
+  const W = ui.wiz; if (!W || !W.p) return;
+  pendente = W.p;
+  if (W.p.tipo === 'serv') await confirmarServ(); else { confirmar(); await histFila; }
+  const p = W.p, tab = p.tipo === 'serv' ? null : (p.tipo === 'pes' ? 'pes' + p.uf : p.tipo);
+  const h = p.tipo === 'serv' ? (state.hist || []).find(x => x.tab === 'serv' && x.uf === p.uf && x.origem === 'carga' && x.sit === 'Ativa') : null;
+  modal(`<h3>Carga concluída</h3>${stepper(4)}
+    <div class="alerta al-ok"><span>✓</span><span><b>${TIPO_NOME[W.tipo]}</b> carregada${p.tipo === 'serv' ? ` (${p.res.map(x => mesNome(x.M.mes)).join(', ')})${temNuvem() ? ' e publicada' : ''}` : ''}.</span></div>
+    <p class="hint">Errou o arquivo? Use Desfazer: volta exatamente como estava antes desta carga.</p>
+    <div class="btn-row">${h ? `<button class="btn btn-s" data-act="desfazerServ" data-id="${h.id}">↶ Desfazer esta carga</button>` : tab ? `<button class="btn btn-s" data-act="impDesfazer" data-chave="${tab}">↶ Desfazer esta carga</button>` : ''}<button class="btn btn-p" data-act="fechar">Fechar</button></div>`);
+  ui.wiz = null;
+}
+
+/* ---------- desfazer ---------- */
+async function desfazerServ(id) {
+  const H = state.hist || [], h = H.find(x => x.id === id);
+  if (!h || h.tab !== 'serv' || h.sit !== 'Ativa') { toast('Esta carga não pode mais ser desfeita.', true); return; }
+  const ant = h.anterior;
+  if (!confirm(ant ? `Desfazer a carga da base ${h.uf} de ${mesNome(h.mes)}?\nVolta a versão anterior (${ant.arquivo}, carregada em ${ant.data}).`
+                   : `Desfazer a carga da base ${h.uf} de ${mesNome(h.mes)}?\nNão há versão anterior: o mês sai do painel.`)) return;
+  loading(true, 'Desfazendo…');
+  try {
+    const k = servKey(h.uf, h.mes);
+    if (ant) {
+      const prev = await DB.get(servPrevKey(h.uf, h.mes));
+      if (!prev) { toast('A versão anterior não está mais guardada.', true); return; }
+      await DB.set(k, prev); servCache.set(k, prev); await DB.del(servPrevKey(h.uf, h.mes));
+      state.servIndex = (state.servIndex || []).filter(x => !(x.uf === h.uf && x.mes === h.mes)); state.servIndex.push({...ant});
+      const velho = H.find(x => x.tab === 'serv' && x.uf === h.uf && x.mes === h.mes && x.sit === 'Substituída' && x.id !== h.id); if (velho) velho.sit = 'Ativa';
+      h.sit = 'Desfeita';
+      if (temNuvem()) { loading(true, 'Publicando a versão anterior…'); await publicar(h.uf, h.mes, true); }
+    } else {
+      await DB.del(k); servCache.delete(k);
+      state.servIndex = (state.servIndex || []).filter(x => !(x.uf === h.uf && x.mes === h.mes));
+      h.sit = 'Desfeita';
+      if (typeof despublicar === 'function') await despublicar(h.uf, h.mes);
+    }
+    if (ui.serv && ui.serv.uf === h.uf && ui.serv.mes === h.mes) ui.serv = null;
+    if (temAuditoria()) auditar('desfez carga da base de serviço', {uf: h.uf, mes: h.mes, voltou_para: ant ? ant.arquivo : 'sem base'});
+    fechar(); salvar(); render(); toast('Carga desfeita');
+  } catch (e) { toast('Não foi possível desfazer: ' + e.message, true); }
+  finally { loading(false); }
+}
+function impDesfazer(chave) {
+  if (chave.startsWith('serv')) {
+    const uf = chave.slice(4), h = (state.hist || []).find(x => x.tab === 'serv' && x.uf === uf && x.mes === ui.imp.mes && x.origem === 'carga' && x.sit === 'Ativa');
+    if (!h) { toast('Não há carga para desfazer neste mês.', true); return; }
+    return desfazerServ(h.id);
+  }
+  const vs = (state.hist || []).filter(x => x.tab === chave);
+  if (vs.length < 2) { toast('Não há versão anterior guardada.', true); return; }
+  return restaurarVersao(vs[1].id);
+}
+
+/* ---------- excluir com alerta de risco ---------- */
+const VAZIO = {pesMA: () => ({rows: [], carga: null}), pesPI: () => ({rows: [], carga: null}), cri: () => ({A1: [], A2: [], A21: [], B1: [], B11: [], fonte: ''}), fai: () => ({rows: [], fonte: ''}), bon: () => ({D1: [], D2: [], D3: [], fonte: ''})};
+function impExcluir(chave) {
+  let titulo, efeitos, volta;
+  if (chave.startsWith('serv')) {
+    const uf = chave.slice(4), x = (state.servIndex || []).find(y => y.uf === uf && y.mes === ui.imp.mes); if (!x) return;
+    titulo = `Excluir a base de serviço ${uf} de ${mesNome(x.mes)}`;
+    efeitos = [`Apaga ${n0(x.linhas)} linhas e ${n0(x.agentes)} agentes deste mês.`, 'Os valores desse mês somem do Painel Principal e da visão de gestores e visualizadores.', 'A versão anterior guardada desse mês também é apagada.'];
+    volta = 'Não dá para desfazer: para voltar, carregue o arquivo de novo.';
+  } else {
+    const n = linhasDe(chave, parteDe(chave));
+    titulo = `Excluir ${TAB_NOME[chave]}${TAB_UF(chave) ? ' ' + TAB_UF(chave) : ''} (${n0(n)} linhas)`;
+    efeitos = {pesMA: ['Todos os agentes do MA ficam "fora da d_Pessoal": sem função, regional e Bônus Cenira.', 'Filtros e rankings por regional e seccional param de funcionar para o MA.'],
+      pesPI: ['Todos os agentes do PI ficam "fora da d_Pessoal": sem função, regional e Bônus Cenira.', 'Filtros e rankings por regional e seccional param de funcionar para o PI.'],
+      cri: ['O recálculo para: todos os serviços viram ALERTA CRÍTICO.', 'Os pontos oficiais (da planilha) não mudam.'],
+      fai: ['Ninguém tem faixa: todos os valores em R$ ficam zerados.'],
+      bon: ['O Bônus Cenira deixa de ser calculado para todos os Leituristas.']}[chave];
+    volta = `Dá para voltar pelo Desfazer ou pelo histórico (${HIST_MAX_TAB} últimas versões).`;
+  }
+  modal(`<div class="risco"><h3>⚠ ${esc(titulo)}</h3><p><b>Ação de risco.</b> Veja o que acontece:</p><ul>${efeitos.map(e => `<li>${e}</li>`).join('')}</ul><p>${volta}</p></div>
+    <label class="fld" style="margin-top:10px">Para confirmar, digite <b>EXCLUIR</b><input id="confExcluir" autocomplete="off"></label>
+    <div class="btn-row"><button class="btn btn-s" data-act="fechar">Cancelar</button><button class="btn btn-perigo" data-act="excluirConfirmar" data-chave="${chave}">Excluir definitivamente</button></div>`);
+  setTimeout(() => { const i = $('#confExcluir'); if (i) i.focus(); }, 50);
+}
+async function excluirConfirmar(chave) {
+  if (S($('#confExcluir') && $('#confExcluir').value).trim().toUpperCase() !== 'EXCLUIR') { toast('Digite EXCLUIR para confirmar.', true); return; }
+  if (chave.startsWith('serv')) {
+    const uf = chave.slice(4), mes = ui.imp.mes, x = (state.servIndex || []).find(y => y.uf === uf && y.mes === mes); if (!x) return;
+    state.hist = state.hist || [];
+    state.hist.unshift({id: uid(), tab: 'serv', uf, mes, origem: 'exclusao', arquivo: x.arquivo, quando: hoje(), por: quemSou(), linhas: x.linhas, agentes: x.agentes, sit: 'Excluída'});
+    await DB.del(servPrevKey(uf, mes));
+    fechar(); await removerMes(uf, mes); toast('Base excluída');
+  } else {
+    definirParte(chave, VAZIO[chave]());
+    await registrarVersao(chave, 'exclusao', 'Tabela esvaziada');
+    if (temAuditoria()) auditar('excluiu tabela base', {tabela: chave});
+    fechar(); salvar(); render(); toast('Tabela esvaziada. Use Desfazer para voltar.');
+  }
+}
+
+/* =====================================================================
    VERSÃO PUBLICADA — login, perfis e dados no Supabase
    (modelo do Painel de Faturamento Vs2)
    ===================================================================== */
@@ -1695,13 +2029,13 @@ const BUCKET = 'bases-servico';
 const INAT = (Number(CFG.inatividadeMin) || 10) * 60000;
 
 /* ---------- armazenamento: mesma interface do banco local ---------- */
-const servPath = k => { const [, uf, mes] = k.split('|'); return `${uf}/${mes}.json.gz`; };
+const servPath = k => { const [pre, uf, mes] = k.split('|'); return pre === 'servprev' ? `${uf}/${mes}.anterior.json.gz` : `${uf}/${mes}.json.gz`; };
 const gz = txt => new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
 const gunz = blob => new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
 const naoAchou = e => e && (/not.?found|não encontrado/i.test(e.message || '') || [400, 404].includes(Number(e.statusCode || e.status)));
 const DB = {
   async get(k) {
-    if (k.startsWith('serv|')) {
+    if (/^serv(prev)?\|/.test(k)) {
       const {data, error} = await sb.storage.from(BUCKET).download(servPath(k));
       if (error) { if (naoAchou(error)) return null; throw error; }
       return desServ(JSON.parse(await gunz(data)));
@@ -1714,7 +2048,7 @@ const DB = {
   },
   async set(k, v) {
     if (v === null || v === undefined) return DB.del(k);
-    if (k.startsWith('serv|')) {
+    if (/^serv(prev)?\|/.test(k)) {
       const {error} = await sb.storage.from(BUCKET).upload(servPath(k), await gz(JSON.stringify(serServ(v))), {upsert: true, contentType: 'application/octet-stream'});
       if (error) throw error; return;
     }
@@ -1724,7 +2058,7 @@ const DB = {
     }
   },
   async del(k) {
-    if (k.startsWith('serv|')) { await sb.storage.from(BUCKET).remove([servPath(k)]); return; }
+    if (/^serv(prev)?\|/.test(k)) { await sb.storage.from(BUCKET).remove([servPath(k)]); return; }
     if (k.startsWith('ver|')) await sb.from('versoes').delete().eq('id', k.slice(4));
   }
 };
@@ -1961,6 +2295,9 @@ async function iniciarNuvem() {
    EVENTOS
    ===================================================================== */
 let cargaTipo = null;
+document.addEventListener('dragover', e => { const z = e.target.closest && e.target.closest('#dropZone'); if (z) { e.preventDefault(); z.classList.add('drag'); } });
+document.addEventListener('dragleave', e => { const z = e.target.closest && e.target.closest('#dropZone'); if (z) z.classList.remove('drag'); });
+document.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('#dropZone'); if (!z) return; e.preventDefault(); z.classList.remove('drag'); const f = e.dataTransfer.files[0]; if (f) wizAbrir('', f); });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act],[data-view],[data-sub]'); if (!b || b.disabled) return;
   if (b.dataset.view) { ui.view = b.dataset.view; ui.sel = null; render(); return; }
@@ -1980,6 +2317,23 @@ document.addEventListener('click', async e => {
     case 'ppPg': ui.pp.pg = Math.max(0, +b.dataset.p); render(); break;
     case 'agDet': agDet(b.dataset.uf, b.dataset.tate); break;
     case 'extrairCenira': extrairCenira(); break;
+    case 'wizAbrir': wizAbrir(b.dataset.tipo); break;
+    case 'wizEscolher': { const i = $('#wizArq'); if (i) { i.value = ''; i.click(); } break; }
+    case 'wizContinuar': wizContinuar(); break;
+    case 'wizVoltar1': wizPasso1(); break;
+    case 'wizVoltar2': wizPasso2(); break;
+    case 'wizPasso3': wizPasso3(); break;
+    case 'wizConfirmar': wizConfirmar(); break;
+    case 'desfazerServ': desfazerServ(b.dataset.id); break;
+    case 'impDesfazer': impDesfazer(b.dataset.chave); break;
+    case 'impExcluir': ui.imp.menu = null; impExcluir(b.dataset.chave); break;
+    case 'excluirConfirmar': excluirConfirmar(b.dataset.chave); break;
+    case 'impMenu': ui.imp.menu = ui.imp.menu === b.dataset.chave ? null : b.dataset.chave; render(); break;
+    case 'impVer': ui.serv = {uf, mes: b.dataset.mes}; ui.imp.menu = null; ui.sel = null; render(); break;
+    case 'impFecharDet': ui.serv = null; render(); break;
+    case 'impHist': ui.imp.tudo = true; ui.hist.f = b.dataset.f; ui.imp.menu = null; render(); break;
+    case 'tlTudo': ui.imp.tudo = !ui.imp.tudo; render(); break;
+    case 'impFutura': modal('<h3>Planilha ainda não disponível</h3><p class="hint">Esta fonte (CNL, Refaturamento/Reclamação ou Descontos) entra no painel quando o modelo da planilha for enviado. Envie um exemplo para criarmos a carga.</p><div class="btn-row"><button class="btn btn-p" data-act="fechar">Entendi</button></div>'); break;
     case 'diasReset': delete state.dias[b.dataset.k]; salvar(); render(); break;
     case 'errNivel': ui.err.nivel = ui.err.nivel === b.dataset.v ? '' : b.dataset.v; render(); break;
     case 'errF': ui.err[b.dataset.f] = b.dataset.v; render(); break;
@@ -2025,7 +2379,7 @@ document.addEventListener('click', async e => {
     case 'hist': verHist(uf, b.dataset.id); break;
     case 'confirmarServ': confirmarServ(); break;
     case 'servSel': ui.serv = {uf, mes: b.dataset.mes}; ui.sel = null; if (b.dataset.ir) ui.view = 'importar'; render(); break;
-    case 'servDel': removerMes(uf, b.dataset.mes); break;
+    case 'servDel': ui.imp.mes = b.dataset.mes; impExcluir('serv' + uf); break;
     case 'decidir': decidir(b.dataset.kind, b.dataset.valor, b.dataset.sn); break;
     case 'extrairAg': extrairAg(); break;
     case 'extrairDiv': extrairDiv(); break;
@@ -2033,6 +2387,9 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('change', async e => {
   const t = e.target, d = t.dataset;
+  if (t.id === 'wizArq') { const f = t.files[0]; if (f && ui.wiz) { ui.wiz.file = f; if (!ui.wiz.tipo) ui.wiz.tipo = adivinharTipo(f.name); wizPasso1(); } return; }
+  if (d.actChange === 'wizTipo') { if (ui.wiz) { ui.wiz.tipo = t.value; wizPasso1(); } return; }
+  if (d.actChange === 'impMes') { ui.imp.mes = t.value; ui.serv = null; render(); return; }
   if (t.id === 'arq') {
     const f = t.files[0]; if (!f) return;
     loading(true, 'Abrindo arquivo…');
