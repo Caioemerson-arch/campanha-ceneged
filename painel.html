@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-Ok4/Z4/hYd8zykyqb3dlxpG9TqQSYBcILPdhp7CgPNg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-f3USMcNHB7Dwu73zSuK1HqSRfWcnpMsPon0MAurWPzs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>Campanha Operacional e Administrativa - CENEGED MA/PI</title>
@@ -164,7 +164,11 @@ select:focus,input:focus{outline:none;border-color:var(--vm)}
 .wiz-lista{margin:8px 0 4px 18px;font-size:13px;line-height:1.8}
 .risco{background:#fcebeb;border:1px solid #f0b4b4;border-radius:var(--r2);padding:12px 14px;color:#791F1F;font-size:13px}
 .risco h3{color:#A32D2D;margin-bottom:6px}.risco ul{margin:6px 0 6px 18px;line-height:1.7}
-.btn-perigo{background:#A32D2D;color:#fff;border:none}.btn-perigo:hover{background:#791F1F}
+.btn-perigo{background:#A32D2D;color:#fff;border:none}
+.fc-x{display:block;margin-top:6px;color:#A32D2D;font-size:12px}
+.lnk.perigo-l{color:#A32D2D}
+.zona-admin{border:1px solid #E8B4B4;background:#FFF8F8}
+.btn-perigo:hover{background:#791F1F}
 @media (max-width:1100px){.fcards{grid-template-columns:repeat(3,minmax(0,1fr))}.trilha{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* PAINEL PRINCIPAL */
 .fxbar{display:flex;height:22px;border-radius:var(--r2);overflow:hidden;background:var(--bg)}
@@ -1715,6 +1719,7 @@ const quemSou = () => (typeof EU !== 'undefined' && EU) ? (S(EU.nome) || EU.emai
 const temAuditoria = () => typeof auditar === 'function';
 const temNuvem = () => typeof publicar === 'function';
 const podeBackup = () => typeof ehAdmin === 'function' ? ehAdmin() : true;
+const podeExcluir = () => typeof ehAdmin === 'function' ? ehAdmin() : true;   // excluir, limpar histórico e extrair auditoria: só Admin
 ORIGEM_NOME.exclusao = 'Exclusão';
 const TIPOS_CARGA = [['servMA', 'Base de serviço MA'], ['servPI', 'Base de serviço PI'], ['pesMA', 'd_Pessoal MA'], ['pesPI', 'd_Pessoal PI'], ['cri', 'Critérios e Pesos'], ['fai', 'Faixas e Fator'], ['bon', 'Bônus Cenira']];
 const TIPO_NOME = Object.fromEntries(TIPOS_CARGA);
@@ -1799,12 +1804,12 @@ function vImportar() {
       ${f.uf && temDados ? `<button data-act="impVer" data-uf="${f.uf}" data-mes="${f.mes}">🔍 Ver recálculo e alertas</button>` : ''}
       ${desf ? `<button data-act="impDesfazer" data-chave="${f.chave}">↶ Desfazer última</button>` : ''}
       <button data-act="impHist" data-f="${f.tab ? (f.tab.startsWith('pes') ? 'pes' : f.tab) : 'serv'}">🕘 Ver histórico</button>
-      ${temDados ? `<button class="perigo" data-act="impExcluir" data-chave="${f.chave}">⚠ Excluir</button>` : ''}</div>`;
+      ${temDados && podeExcluir() ? `<button class="perigo" data-act="impExcluir" data-chave="${f.chave}" data-mes="${f.mes || ''}">⚠ Excluir</button>` : ''}</div>`;
   };
   const cards = `<div id="dropZone" class="dropz" data-act="wizAbrir" data-tipo=""><b>⬆ Solte a planilha aqui</b> ou clique para escolher · o painel reconhece se é base de serviço, d_Pessoal ou Tabela Base pelo nome do arquivo</div>
   <div class="fcards">${F.map(f => `<div class="fcard st-${f.st}${I.menu === f.chave ? ' aberto' : ''}">
     <div class="fc-h"><b>${f.nome}</b><button class="fc-m" data-act="impMenu" data-chave="${f.chave}" aria-label="Ações de ${f.nome}">⋯</button></div>
-    ${badge(f)}<div class="hint" style="margin-top:4px">${esc(f.info)}</div>${menu(f)}</div>`).join('')}</div>`;
+    ${badge(f)}<div class="hint" style="margin-top:4px">${esc(f.info)}</div>${podeExcluir() && (f.st === 'ok' || f.st === 'pend') ? `<button class="lnk fc-x" data-act="impExcluir" data-chave="${f.chave}" data-mes="${f.mes || ''}">⚠ Excluir</button>` : ''}${menu(f)}</div>`).join('')}</div>`;
   let det = '';
   if (ui.serv) {
     const M = servCache.get(servKey(ui.serv.uf, ui.serv.mes));
@@ -1812,7 +1817,7 @@ function vImportar() {
     else if (!M) ui.serv = null;
     else det = `<div class="gbox" style="margin-top:1rem"><div class="bar"><b>Recálculo e alertas</b><button class="lnk" data-act="impFecharDet">Fechar</button></div>${vServDetalhe(M)}</div>`;
   }
-  return topo + cards + det + vAtividade() + (podeBackup() ? vBackupImp() : '');
+  return topo + cards + det + vAtividade() + (podeExcluir() ? vExcluirAdmin() : '') + (podeBackup() ? vBackupImp() : '');
 }
 function vAtividade() {
   const I = ui.imp, H = state.hist || [], f = ui.hist.f;
@@ -1839,10 +1844,10 @@ function vAtividade() {
   };
   const chip = (v, l) => `<button class="chip ${f === v ? 'on' : ''}" data-act="histF" data-v="${v}">${l}</button>`;
   return `<div class="bar" style="margin-top:1.2rem"><span class="sec" style="margin:0">Atividade recente ${fx('Regra', `Tabelas Base: guarda as ${HIST_MAX_TAB} últimas versões de cada uma. Base de serviço: ${SERV_MESES} últimos meses e 1 versão anterior de cada mês (para Desfazer).`)}</span>
-    <button class="lnk" data-act="tlTudo">${I.tudo ? 'Ver só as últimas 5' : 'Ver tudo'}</button></div>
+    <span>${podeExcluir() && H.length ? `<button class="lnk perigo-l" data-act="limparHist">🗑 Limpar histórico</button> · ` : ''}<button class="lnk" data-act="tlTudo">${I.tudo ? 'Ver só as últimas 5' : 'Ver tudo'}</button></span></div>
   ${I.tudo ? `<div class="chips" style="margin-bottom:8px">${chip('', 'Todas')}${chip('serv', 'Base de serviço')}${chip('pes', 'd_Pessoal')}${chip('cri', 'Critérios')}${chip('fai', 'Faixas')}${chip('bon', 'Bônus')}</div>` : ''}
-  <div class="tbox"><table><thead><tr><th style="width:120px">Quando</th><th style="width:130px">Quem</th><th style="width:90px">Ação</th><th>O quê</th><th style="width:110px"></th></tr></thead><tbody>
-  ${lst.map(x => { const [a, c] = acao(x); return `<tr><td>${esc(x.quando)}</td><td>${esc(x.por || '—')}</td><td><span class="pill ${c}">${a}</span></td><td class="wrap">${oque(x)}</td><td>${botao(x)}</td></tr>`; }).join('') || '<tr><td colspan="5" class="vazio">Nenhuma ação registrada.</td></tr>'}
+  <div class="tbox"><table><thead><tr><th style="width:120px">Quando</th><th style="width:130px">Quem</th><th style="width:90px">Ação</th><th>O quê</th><th style="width:110px"></th>${podeExcluir() ? '<th style="width:34px"></th>' : ''}</tr></thead><tbody>
+  ${lst.map(x => { const [a, c] = acao(x); return `<tr><td>${esc(x.quando)}</td><td>${esc(x.por || '—')}</td><td><span class="pill ${c}">${a}</span></td><td class="wrap">${oque(x)}</td><td>${botao(x)}</td>${podeExcluir() ? `<td>${histProtegida(x) ? '<span class="hint" title="Versão em uso: não pode ser apagada">🔒</span>' : `<button class="lnk" data-act="histApagar" data-id="${x.id}" title="Apagar esta linha do histórico">🗑</button>`}</td>` : ''}</tr>`; }).join('') || `<tr><td colspan="${podeExcluir() ? 6 : 5}" class="vazio">Nenhuma ação registrada.</td></tr>`}
   </tbody></table></div>`;
 }
 function vBackupImp() {
@@ -1972,10 +1977,12 @@ function impDesfazer(chave) {
 
 /* ---------- excluir com alerta de risco ---------- */
 const VAZIO = {pesMA: () => ({rows: [], carga: null}), pesPI: () => ({rows: [], carga: null}), cri: () => ({A1: [], A2: [], A21: [], B1: [], B11: [], fonte: ''}), fai: () => ({rows: [], fonte: ''}), bon: () => ({D1: [], D2: [], D3: [], fonte: ''})};
-function impExcluir(chave) {
+function impExcluir(chave, mesSel) {
+  if (!podeExcluir()) { toast('Excluir é permitido só ao Admin.', true); return; }
+  const mes = mesSel || ui.imp.mes;
   let titulo, efeitos, volta;
   if (chave.startsWith('serv')) {
-    const uf = chave.slice(4), x = (state.servIndex || []).find(y => y.uf === uf && y.mes === ui.imp.mes); if (!x) return;
+    const uf = chave.slice(4), x = (state.servIndex || []).find(y => y.uf === uf && y.mes === mes); if (!x) return;
     titulo = `Excluir a base de serviço ${uf} de ${mesNome(x.mes)}`;
     efeitos = [`Apaga ${n0(x.linhas)} linhas e ${n0(x.agentes)} agentes deste mês.`, 'Os valores desse mês somem do Painel Principal e da visão de gestores e visualizadores.', 'A versão anterior guardada desse mês também é apagada.'];
     volta = 'Não dá para desfazer: para voltar, carregue o arquivo de novo.';
@@ -1991,16 +1998,18 @@ function impExcluir(chave) {
   }
   modal(`<div class="risco"><h3>⚠ ${esc(titulo)}</h3><p><b>Ação de risco.</b> Veja o que acontece:</p><ul>${efeitos.map(e => `<li>${e}</li>`).join('')}</ul><p>${volta}</p></div>
     <label class="fld" style="margin-top:10px">Para confirmar, digite <b>EXCLUIR</b><input id="confExcluir" autocomplete="off"></label>
-    <div class="btn-row"><button class="btn btn-s" data-act="fechar">Cancelar</button><button class="btn btn-perigo" data-act="excluirConfirmar" data-chave="${chave}">Excluir definitivamente</button></div>`);
+    <div class="btn-row"><button class="btn btn-s" data-act="fechar">Cancelar</button><button class="btn btn-perigo" data-act="excluirConfirmar" data-chave="${chave}" data-mes="${mes}">Excluir definitivamente</button></div>`);
   setTimeout(() => { const i = $('#confExcluir'); if (i) i.focus(); }, 50);
 }
-async function excluirConfirmar(chave) {
+async function excluirConfirmar(chave, mesSel) {
+  if (!podeExcluir()) { toast('Excluir é permitido só ao Admin.', true); return; }
   if (S($('#confExcluir') && $('#confExcluir').value).trim().toUpperCase() !== 'EXCLUIR') { toast('Digite EXCLUIR para confirmar.', true); return; }
   if (chave.startsWith('serv')) {
-    const uf = chave.slice(4), mes = ui.imp.mes, x = (state.servIndex || []).find(y => y.uf === uf && y.mes === mes); if (!x) return;
+    const uf = chave.slice(4), mes = mesSel || ui.imp.mes, x = (state.servIndex || []).find(y => y.uf === uf && y.mes === mes); if (!x) return;
     state.hist = state.hist || [];
     state.hist.unshift({id: uid(), tab: 'serv', uf, mes, origem: 'exclusao', arquivo: x.arquivo, quando: hoje(), por: quemSou(), linhas: x.linhas, agentes: x.agentes, sit: 'Excluída'});
     await DB.del(servPrevKey(uf, mes));
+    if (temAuditoria()) auditar('excluiu base de serviço', {uf, mes, linhas: x.linhas});
     fechar(); await removerMes(uf, mes); toast('Base excluída');
   } else {
     definirParte(chave, VAZIO[chave]());
@@ -2008,6 +2017,152 @@ async function excluirConfirmar(chave) {
     if (temAuditoria()) auditar('excluiu tabela base', {tabela: chave});
     fechar(); salvar(); render(); toast('Tabela esvaziada. Use Desfazer para voltar.');
   }
+}
+
+/* =====================================================================
+   ADMIN — excluir dados (todos os meses, Tabelas Base, apagar tudo),
+   limpar histórico recente e extrair auditoria + registro de limpezas
+   ===================================================================== */
+const histProtegida = x => x.tab !== 'serv' && (state.hist || []).find(y => y.tab === x.tab) === x;   // versão em uso de cada Tabela Base
+const registrarLimpeza = (acao, oque, n) => {
+  state.limpezas = state.limpezas || [];
+  state.limpezas.unshift({quando: hoje(), por: quemSou(), acao, oque, linhas: n});
+  if (temAuditoria()) auditar(acao, {oque, linhas: n});
+};
+
+/* ---------- área "Excluir dados (Admin)" ---------- */
+function vExcluirAdmin() {
+  const si = [...(state.servIndex || [])].sort((a, b) => a.uf.localeCompare(b.uf) || b.mes.localeCompare(a.mes));
+  const tabs = TABS_BASE.map(t => ({t, n: linhasDe(t, parteDe(t))}));
+  return `<div class="gbox zona-admin" style="margin-top:1.2rem">
+    <div class="bar"><span class="sec" style="margin:0">⚠ Excluir dados (Admin) ${fx('Regra', 'Só o Admin vê esta área. Toda exclusão pede para digitar EXCLUIR e fica registrada na auditoria, que não pode ser apagada.')}</span>
+      <button class="lnk" data-act="audExtrair">⬇ Extrair auditoria (Excel)</button></div>
+    <div class="tbox"><table><thead><tr><th>Fonte</th><th style="width:150px">Mês / tamanho</th><th style="width:130px">Carregada em</th><th style="width:90px"></th></tr></thead><tbody>
+    ${si.map(x => `<tr><td>Serviço ${x.uf}</td><td>${mesNome(x.mes)} · ${n0(x.linhas)} linhas</td><td>${esc(dataCurta(x.data))}</td><td><button class="lnk perigo-l" data-act="impExcluir" data-chave="serv${x.uf}" data-mes="${x.mes}">Excluir</button></td></tr>`).join('')}
+    ${tabs.map(({t, n}) => `<tr><td>${TAB_NOME[t]}${TAB_UF(t) ? ' ' + TAB_UF(t) : ''}</td><td>${n ? n0(n) + (t.startsWith('pes') ? ' pessoas' : ' linhas') : '<span class="hint">vazia</span>'}</td><td>${esc(dataCurta((ultimaVersao(t) || {}).quando))}</td><td>${n ? `<button class="lnk perigo-l" data-act="impExcluir" data-chave="${t}">Esvaziar</button>` : ''}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="btn-row" style="justify-content:flex-start;margin-top:10px"><button class="btn btn-perigo" data-act="apagarTudo">🗑 Apagar tudo</button>
+      <span class="hint">Bases de serviço de todos os meses, Tabelas Base e o que gestores e visualizadores veem.</span></div>
+  </div>`;
+}
+
+/* ---------- apagar tudo ---------- */
+function apagarTudo() {
+  if (!podeExcluir()) { toast('Permitido só ao Admin.', true); return; }
+  const si = state.servIndex || [], nuvem = typeof sb !== 'undefined' && sb && typeof EU !== 'undefined' && EU;
+  modal(`<div class="risco"><h3>⚠ Apagar todos os dados do painel</h3><p><b>Ação de alto risco.</b> Veja o que acontece:</p><ul>
+      <li>Apaga ${n0(si.length)} base(s) de serviço (${n0(si.reduce((s, x) => s + (x.linhas || 0), 0))} linhas) e as versões anteriores guardadas.</li>
+      <li>Esvazia d_Pessoal MA e PI, Critérios, Faixas e Bônus.</li>
+      <li>O Painel Principal fica zerado para todos, inclusive gestores e visualizadores.</li></ul>
+      <p>As bases de serviço <b>não voltam</b>: será preciso carregar os arquivos de novo. As Tabelas Base voltam pelo histórico. A auditoria é mantida.</p>
+      <p>Sugestão: antes, baixe o backup completo, no fim desta aba.</p></div>
+    <label class="fld" style="margin-top:10px">Digite <b>EXCLUIR</b><input id="confExcluir" autocomplete="off"></label>
+    ${nuvem ? '<label class="fld">Repita sua senha<input id="confSenha" type="password" autocomplete="current-password"></label>' : ''}
+    <div class="btn-row"><button class="btn btn-s" data-act="fechar">Cancelar</button><button class="btn btn-perigo" data-act="apagarTudoOk">Apagar tudo</button></div>`);
+  setTimeout(() => { const i = $('#confExcluir'); if (i) i.focus(); }, 50);
+}
+async function apagarTudoOk() {
+  if (!podeExcluir()) return;
+  if (S($('#confExcluir') && $('#confExcluir').value).trim().toUpperCase() !== 'EXCLUIR') { toast('Digite EXCLUIR para confirmar.', true); return; }
+  const campo = $('#confSenha');
+  if (campo) {
+    if (!campo.value) { toast('Repita sua senha.', true); return; }
+    const {error} = await sb.auth.signInWithPassword({email: EU.email, password: campo.value});
+    if (error) { toast('Senha incorreta. Nada foi apagado.', true); if (temAuditoria()) auditar('apagar tudo: senha incorreta', null); return; }
+  }
+  loading(true, 'Apagando…');
+  try {
+    const si = [...(state.servIndex || [])];
+    state.hist = state.hist || [];
+    for (const x of si) {
+      state.hist.unshift({id: uid(), tab: 'serv', uf: x.uf, mes: x.mes, origem: 'exclusao', arquivo: x.arquivo, quando: hoje(), por: quemSou(), linhas: x.linhas, agentes: x.agentes, sit: 'Excluída'});
+      await DB.del(servPrevKey(x.uf, x.mes));
+      await removerMes(x.uf, x.mes);
+    }
+    let tabs = 0;
+    for (const t of TABS_BASE) if (linhasDe(t, parteDe(t))) { definirParte(t, VAZIO[t]()); await registrarVersao(t, 'exclusao', 'Apagar tudo'); tabs++; }
+    registrarLimpeza('apagou todos os dados', `${si.length} base(s) de serviço e ${tabs} Tabela(s) Base`, si.reduce((s, x) => s + (x.linhas || 0), 0));
+    fechar(); salvar(); render(); toast('Todos os dados foram apagados.');
+  } catch (e) { toast('Erro ao apagar: ' + e.message, true); }
+  finally { loading(false); }
+}
+
+/* ---------- limpar histórico recente ---------- */
+async function apagarLinhasHist(ids) {
+  const H = state.hist || [], sai = H.filter(x => ids.has(x.id) && !histProtegida(x));
+  for (const x of sai) {
+    if (x.tab === 'serv') { if (x.sit === 'Ativa' && x.origem === 'carga') await DB.del(servPrevKey(x.uf, x.mes)); }
+    else await DB.del(verKey(x.id));
+  }
+  const fora = new Set(sai.map(x => x.id));
+  state.hist = H.filter(x => !fora.has(x.id));
+  return sai;
+}
+function histApagar(id) {
+  if (!podeExcluir()) return;
+  const x = (state.hist || []).find(y => y.id === id); if (!x || histProtegida(x)) return;
+  const desc = x.tab === 'serv' ? `Serviço ${x.uf} · ${mesNome(x.mes)} (${esc(x.quando)})` : `${TAB_NOME[x.tab]}${x.uf ? ' ' + x.uf : ''} (${esc(x.quando)})`;
+  modal(`<div class="risco"><h3>⚠ Apagar do histórico: ${desc}</h3><ul>
+      ${x.tab === 'serv' ? '<li>Os dados do mês continuam no painel.</li><li>Some o Desfazer desta carga, e a versão anterior guardada é apagada.</li>' : '<li>Esta versão antiga da tabela não poderá mais ser restaurada.</li><li>A tabela em uso não muda.</li>'}
+      <li>A auditoria registra quem apagou e quando.</li></ul></div>
+    <label class="fld" style="margin-top:10px">Digite <b>EXCLUIR</b><input id="confExcluir" autocomplete="off"></label>
+    <div class="btn-row"><button class="btn btn-s" data-act="fechar">Cancelar</button><button class="btn btn-perigo" data-act="histApagarOk" data-id="${id}">Apagar</button></div>`);
+  setTimeout(() => { const i = $('#confExcluir'); if (i) i.focus(); }, 50);
+}
+async function histApagarOk(id) {
+  if (!podeExcluir()) return;
+  if (S($('#confExcluir') && $('#confExcluir').value).trim().toUpperCase() !== 'EXCLUIR') { toast('Digite EXCLUIR para confirmar.', true); return; }
+  const x = (state.hist || []).find(y => y.id === id); if (!x) return;
+  const desc = x.tab === 'serv' ? `Serviço ${x.uf} ${x.mes} · ${x.quando}` : `${TAB_NOME[x.tab]}${x.uf ? ' ' + x.uf : ''} · ${x.quando}`;
+  const sai = await apagarLinhasHist(new Set([id]));
+  registrarLimpeza('apagou linha do histórico', desc, sai.length);
+  fechar(); salvar(); render(); toast('Linha apagada do histórico.');
+}
+const FILTRO_NOME = {'': 'Todas', serv: 'Base de serviço', pes: 'd_Pessoal', cri: 'Critérios', fai: 'Faixas', bon: 'Bônus'};
+const noFiltro = (x, f) => !f || (f === 'pes' ? x.tab.startsWith('pes') : x.tab === f);
+function limparHist() {
+  if (!podeExcluir()) return;
+  const H = state.hist || [], cont = f => H.filter(x => noFiltro(x, f) && !histProtegida(x)).length;
+  modal(`<div class="risco"><h3>⚠ Limpar histórico recente</h3><ul>
+      <li>As linhas apagadas não poderão mais ser desfeitas nem restauradas.</li>
+      <li>A versão em uso de cada Tabela Base 🔒 é mantida, e os dados atuais não mudam.</li>
+      <li>A auditoria e o registro desta limpeza são mantidos.</li></ul></div>
+    <label class="fld" style="margin-top:10px">O que apagar
+      <select id="limpF">${Object.entries(FILTRO_NOME).map(([v, l]) => `<option value="${v}" ${v === ui.hist.f ? 'selected' : ''}>${l} (${n0(cont(v))} linhas)</option>`).join('')}</select></label>
+    <label class="fld">Digite <b>EXCLUIR</b><input id="confExcluir" autocomplete="off"></label>
+    <div class="btn-row"><button class="btn btn-s" data-act="fechar">Cancelar</button><button class="btn btn-perigo" data-act="limparHistOk">Limpar</button></div>`);
+}
+async function limparHistOk() {
+  if (!podeExcluir()) return;
+  if (S($('#confExcluir') && $('#confExcluir').value).trim().toUpperCase() !== 'EXCLUIR') { toast('Digite EXCLUIR para confirmar.', true); return; }
+  const f = $('#limpF') ? $('#limpF').value : '';
+  const sai = await apagarLinhasHist(new Set((state.hist || []).filter(x => noFiltro(x, f)).map(x => x.id)));
+  registrarLimpeza('limpou o histórico', FILTRO_NOME[f], sai.length);
+  fechar(); salvar(); render(); toast(`${n0(sai.length)} linha(s) apagada(s) do histórico.`);
+}
+
+/* ---------- extrair auditoria + registro de limpezas (Excel) ---------- */
+async function audExtrair() {
+  if (!podeExcluir()) { toast('Permitido só ao Admin.', true); return; }
+  loading(true, 'Lendo a auditoria…');
+  try {
+    const aud = [['Quando', 'Usuário', 'Ação', 'Detalhe']];
+    if (typeof sb !== 'undefined' && sb) {
+      const {data: us} = await sb.from('perfis').select('id,email');
+      const mail = Object.fromEntries((us || []).map(u => [u.id, u.email]));
+      for (let ini = 0; ; ini += 1000) {
+        const {data, error} = await sb.from('auditoria').select('quando,usuario,acao,detalhe').order('quando', {ascending: false}).range(ini, ini + 999);
+        if (error) throw error;
+        (data || []).forEach(a => aud.push([new Date(a.quando).toLocaleString('pt-BR'), mail[a.usuario] || a.usuario, a.acao, a.detalhe ? JSON.stringify(a.detalhe) : '']));
+        if (!data || data.length < 1000) break;
+      }
+    } else aud.push(['', '', 'Versão local: a auditoria existe só na versão publicada (Supabase).', '']);
+    const lim = [['Quando', 'Quem', 'Ação', 'O quê', 'Linhas']].concat((state.limpezas || []).map(x => [x.quando, x.por || '', x.acao, x.oque, x.linhas]));
+    XLSX.write([{name: 'Auditoria', rows: aud, bold: [0], widths: [20, 32, 30, 90]}, {name: 'Registro de limpezas', rows: lim, bold: [0], widths: [20, 28, 26, 50, 10]}], `auditoria-campanha-ceneged-${dataArq()}.xlsx`);
+    if (temAuditoria()) auditar('extraiu auditoria', {linhas: aud.length - 1});
+    toast(`Auditoria extraída: ${n0(aud.length - 1)} registro(s).`);
+  } catch (e) { toast('Não foi possível ler a auditoria: ' + e.message, true); }
+  finally { loading(false); }
 }
 
 /* =====================================================================
@@ -2020,8 +2175,8 @@ let EU = null;                                                    // perfil de q
 const podeEditar = () => !!EU && (EU.papel === 'admin' || EU.papel === 'operador');
 const ehAdmin = () => !!EU && EU.papel === 'admin';
 const PAPEL_NOME = {admin: 'Admin', operador: 'Operador', gestor: 'Gestor regional', visualizador: 'Visualizador'};
-const CHAVES = ['criterios', 'faixas', 'bonus', 'pessoal_MA', 'pessoal_PI', 'servIndex', 'dias', 'hist'];
-const NOME_CHAVE = {criterios: 'Critérios e Pesos', faixas: 'Faixas e Fator', bonus: 'Bônus Cenira', pessoal_MA: 'd_Pessoal MA', pessoal_PI: 'd_Pessoal PI', servIndex: 'índice das bases de serviço', dias: 'dias trabalhados', hist: 'histórico de cargas'};
+const CHAVES = ['criterios', 'faixas', 'bonus', 'pessoal_MA', 'pessoal_PI', 'servIndex', 'dias', 'hist', 'limpezas'];
+const NOME_CHAVE = {criterios: 'Critérios e Pesos', faixas: 'Faixas e Fator', bonus: 'Bônus Cenira', pessoal_MA: 'd_Pessoal MA', pessoal_PI: 'd_Pessoal PI', servIndex: 'índice das bases de serviço', dias: 'dias trabalhados', hist: 'histórico de cargas', limpezas: 'registro de limpezas'};
 const CHAVES_RESULTADO = ['criterios', 'faixas', 'bonus', 'pessoal_MA', 'pessoal_PI', 'dias'];
 const lerChave = k => k === 'pessoal_MA' ? state.pessoal.MA : k === 'pessoal_PI' ? state.pessoal.PI : state[k];
 const nuvem = {ver: {}, str: {}, quando: {}};
@@ -2072,7 +2227,7 @@ function salvar() {
   salvarT = setTimeout(() => { salvando = salvando.then(gravarNuvem).catch(e => { console.error(e); toast('Não foi possível salvar: ' + e.message, true); }); }, 400);
 }
 async function gravarNuvem() {
-  const mud = CHAVES.filter(k => JSON.stringify(lerChave(k) ?? null) !== nuvem.str[k]);
+  const mud = CHAVES.filter(k => { const v = lerChave(k) ?? null; return !(v === null && !nuvem.ver[k]) && JSON.stringify(v) !== nuvem.str[k]; });
   if (!mud.length) return;
   let falhou = null;
   for (const k of mud) {
@@ -2259,7 +2414,7 @@ async function salvarUsuario(id) {
 /* ---------- início ---------- */
 async function iniciarNuvem() {
   if (window.top !== window.self) { document.body.innerHTML = ''; return; }
-  if (!sb || /SEU-PROJETO/.test(CFG.supabaseUrl || '')) { document.body.innerHTML = '<p style="padding:2rem;font-family:Arial">Painel não configurado: preencha config.js.</p>'; return; }
+  if (!sb || /SEU-PROJETO/.test(CFG.supabaseUrl || '')) { document.body.innerHTML = '<p style="padding:2rem;font-family:Arial">Painel não configurado: preencha app/config.js.</p>'; return; }
   const {data: {session}} = await sb.auth.getSession();
   if (!session) { location.replace('index.html'); return; }
   const ult = Number(localStorage.getItem('campanha_ultima_atividade')) || 0;
@@ -2326,8 +2481,15 @@ document.addEventListener('click', async e => {
     case 'wizConfirmar': wizConfirmar(); break;
     case 'desfazerServ': desfazerServ(b.dataset.id); break;
     case 'impDesfazer': impDesfazer(b.dataset.chave); break;
-    case 'impExcluir': ui.imp.menu = null; impExcluir(b.dataset.chave); break;
-    case 'excluirConfirmar': excluirConfirmar(b.dataset.chave); break;
+    case 'impExcluir': ui.imp.menu = null; impExcluir(b.dataset.chave, b.dataset.mes); break;
+    case 'excluirConfirmar': excluirConfirmar(b.dataset.chave, b.dataset.mes); break;
+    case 'apagarTudo': apagarTudo(); break;
+    case 'apagarTudoOk': apagarTudoOk(); break;
+    case 'histApagar': histApagar(b.dataset.id); break;
+    case 'histApagarOk': histApagarOk(b.dataset.id); break;
+    case 'limparHist': limparHist(); break;
+    case 'limparHistOk': limparHistOk(); break;
+    case 'audExtrair': audExtrair(); break;
     case 'impMenu': ui.imp.menu = ui.imp.menu === b.dataset.chave ? null : b.dataset.chave; render(); break;
     case 'impVer': ui.serv = {uf, mes: b.dataset.mes}; ui.imp.menu = null; ui.sel = null; render(); break;
     case 'impFecharDet': ui.serv = null; render(); break;
