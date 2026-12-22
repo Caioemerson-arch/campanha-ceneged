@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-RreAZvX/mlM9ETWT1YBiIdliSVClcGBnIgSE6Re4P9A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-HKDFo4Fzvi6I2YY0GlYww9JM3HXLbHdjqOj5D6n6dGw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>Campanha Operacional e Administrativa - CENEGED MA/PI</title>
@@ -464,7 +464,7 @@ function issuesPessoal(uf) {
     if (esp.length) add('aten', 'Espaço sobrando: ' + esp.join(', '));
     if (r.ausente) add('aten', 'Não veio na última carga');
     const dvg = camposEditados(r).filter(k => r.planilha && r.planilha[k] !== undefined && S(r.planilha[k]) !== S(r[k]));
-    if (dvg.length) add('aten', 'Edição manual mantida, planilha diferente: ' + dvg.map(k => `${NOME_CAMPO_PES[k]} (planilha: "${S(r.planilha[k])}")`).join(', '));
+    if (dvg.length) add('aten', 'Corrigido no painel, a planilha carregada traz outro valor: ' + dvg.map(k => `${NOME_CAMPO_PES[k]} (planilha: "${S(r.planilha[k])}")`).join(', '));
   });
   return out;
 }
@@ -594,7 +594,7 @@ function vPessoal(uf) {
     <select data-act-change="pesF" data-uf="${uf}" data-f="nivel"><option value="">Pendência: todas</option><option value="crit" ${f.nivel === 'crit' ? 'selected' : ''}>Crítico</option><option value="alert" ${f.nivel === 'alert' ? 'selected' : ''}>Alerta</option><option value="aten" ${f.nivel === 'aten' ? 'selected' : ''}>Atenção</option></select>
   </div>
   <div class="tbox"><table><thead><tr><th>Mat. TATE</th><th>Mat. CNG</th><th>Cód.</th><th>Nome</th><th>Função</th><th>Regional</th><th>Seccional</th><th>Status</th><th>Desde</th><th class="col-acao"></th></tr></thead><tbody>
-  ${page.map(r => `<tr class="${cls(r)}"><td>${esc(r.tate) || '<span class="pill p-alert">vazio</span>'}</td><td>${esc(r.cng)}</td><td>${esc(r.cod)}</td><td>${esc(r.nome)}${camposEditados(r).length ? ` <span title="Editado à mão: ${esc(camposEditados(r).map(k => NOME_CAMPO_PES[k]).join(', '))}">✏️</span>` : ''}</td><td>${esc(r.funcao)}</td><td>${esc(r.regional)}</td><td>${esc(r.seccional)}</td><td>${stSel(r)}</td><td>${desde(r)}</td><td class="col-acao"><button class="fc-m" data-act="pesMenu" data-uf="${uf}" data-id="${r.id}" aria-label="Ações de ${esc(r.nome)}">⋯</button></td></tr>`).join('') || `<tr><td colspan="10" class="vazio">${P.rows.length ? 'Nenhuma pessoa encontrada.' : 'Carregue a planilha da d_Pessoal ' + uf + ' para começar.'}</td></tr>`}
+  ${page.map(r => `<tr class="${cls(r)}"><td>${esc(r.tate) || '<span class="pill p-alert">vazio</span>'}</td><td>${esc(r.cng)}</td><td>${esc(r.cod)}</td><td>${esc(r.nome)}${camposEditados(r).length ? ` <span title="Corrigido no painel: ${esc(camposEditados(r).map(k => NOME_CAMPO_PES[k]).join(', '))}">✏️</span>` : ''}</td><td>${esc(r.funcao)}</td><td>${esc(r.regional)}</td><td>${esc(r.seccional)}</td><td>${stSel(r)}</td><td>${desde(r)}</td><td class="col-acao"><button class="fc-m" data-act="pesMenu" data-uf="${uf}" data-id="${r.id}" aria-label="Ações de ${esc(r.nome)}">⋯</button></td></tr>`).join('') || `<tr><td colspan="10" class="vazio">${P.rows.length ? 'Nenhuma pessoa encontrada.' : 'Carregue a planilha da d_Pessoal ' + uf + ' para começar.'}</td></tr>`}
   <tr class="add" data-act="addPes" data-uf="${uf}"><td colspan="10">+ Cadastrar agente</td></tr>
   </tbody></table></div>
   ${pesMenuHtml(uf)}<div class="pag"><span>${n0(rows.length)} de ${n0(P.rows.length)} pessoas</span><span class="row"><button class="btn btn-s btn-sm" data-act="pg" data-uf="${uf}" data-d="-1" ${f.pg ? '' : 'disabled'}>‹ Anterior</button> Página ${f.pg + 1} de ${pags} <button class="btn btn-s btn-sm" data-act="pg" data-uf="${uf}" data-d="1" ${f.pg < pags - 1 ? '' : 'disabled'}>Próxima ›</button></span></div>`;
@@ -835,9 +835,10 @@ function confirmar() {
 const dataArq = () => new Date().toISOString().slice(0, 10);
 function extrairPes(uf) {
   const P = state.pessoal[uf];
-  const rows = [PES_COLS.map(c => c[1]), ...P.rows.map(r => PES_COLS.map(([k]) => r[k]))];
+  const rows = [[...PES_COLS.map(c => c[1]), 'Corrigido no painel'], ...P.rows.map(r => [...PES_COLS.map(([k]) => r[k]), camposEditados(r).map(k => NOME_CAMPO_PES[k]).join(', ')])];
+  const corr = [['Matrícula TATE', 'Nome Completo', 'Campo', 'Valor anterior', 'Valor novo', 'Quem', 'Quando'], ...P.rows.flatMap(r => (r.alt || []).map(a => [r.tate, r.nome, NOME_CAMPO_PES[a.campo] || a.campo, a.de, a.para, a.por || '', a.data]))];
   const hist = [['Matrícula TATE', 'Nome Completo', 'Data', 'Status anterior', 'Novo status', 'Origem'], ...P.rows.flatMap(r => (r.hist || []).map(h => [r.tate, r.nome, h.data, h.de, h.para, h.origem]))];
-  XLSX.write([{name: 'Plan1', rows, bold: [0], widths: [12, 14, 14, 40, 18, 34, 34, 12, 26, 14, 6]}, {name: 'Histórico de status', rows: hist, bold: [0], widths: [14, 40, 20, 20, 20, 10]}], `d_pessoal_${uf}_${dataArq()}.xlsx`);
+  XLSX.write([{name: 'Plan1', rows, bold: [0], widths: [12, 14, 14, 40, 18, 34, 34, 12, 26, 14, 6, 30]}, {name: 'Histórico de status', rows: hist, bold: [0], widths: [14, 40, 20, 20, 20, 10]}, {name: 'Correções feitas no painel', rows: corr, bold: [0], widths: [14, 40, 18, 30, 30, 24, 20]}], `d_pessoal_${uf}_${dataArq()}.xlsx`);
 }
 function extrairCri() {
   const c = state.criterios, g = [];
@@ -1307,8 +1308,9 @@ function vMiniPP(rows, aps) {
   const tab = (head, body) => `<div class="lista"><div class="tbox"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
   if (sel === 'crit') html += pend.length ? tab('<th>UF</th><th>Origem</th><th>Valor na base</th><th>Tipo(s)</th><th class="num">Serviços</th><th></th>',
     pend.map(x => `<tr class="r-crit"><td>${x.uf}</td><td>${x.kind}</td><td class="wrap">${esc(x.valor)}</td><td>${esc([...x.tipos].join(', '))}</td><td class="num">${n0(x.servicos)}</td><td>${podeEditar() ? `<button class="lnk" data-act="servSel" data-uf="${x.uf}" data-mes="${ui.pp.mes}" data-ir="1">Decidir em Importar dados</button>` : ''}</td></tr>`).join('')) : '<div class="alerta al-ok">Nenhum valor fora da tabela.</div>';
-  if (sel === 'alert') html += alert.length ? tab('<th>UF</th><th>Matrícula TATE</th><th>Nome</th><th>Motivo</th><th class="num">Pontos planilha</th><th class="num">Pontos recalculados</th><th class="num">Diferença</th>',
-    alert.sort((a, b) => Math.abs(b.recalc - b.pts) - Math.abs(a.recalc - a.pts)).slice(0, 300).map(r => `<tr class="r-alert" data-act="agDet" data-uf="${r.uf}" data-tate="${esc(r.tate)}" style="cursor:pointer"><td>${r.uf}</td><td>${esc(r.tate)}</td><td>${esc(r.nome)}</td><td>${[r.div ? 'Pontos diferentes do recálculo' : '', r.fora ? 'Fora da d_Pessoal' : ''].filter(Boolean).join(' · ')}</td><td class="num">${n1(r.pts)}</td><td class="num">${n1(r.recalc)}</td><td class="num">${n1(r.recalc - r.pts)}</td></tr>`).join('')) : '<div class="alerta al-ok">Nenhum alerta.</div>';
+  const apDe = uf => aps.find(a => a.M.uf === uf);
+  if (sel === 'alert') html += (alert.some(r => r.div) ? vResumoRegras(aps) : '') + (alert.length ? tab('<th>UF</th><th>Matrícula TATE</th><th>Nome</th><th>Motivo</th><th>Causa principal</th><th class="num">Pontos planilha</th><th class="num">Pontos recalculados</th><th class="num">Diferença</th>',
+    alert.sort((a, b) => Math.abs(b.recalc - b.pts) - Math.abs(a.recalc - a.pts)).slice(0, 300).map(r => `<tr class="r-alert" data-act="agDet" data-uf="${r.uf}" data-tate="${esc(r.tate)}" style="cursor:pointer"><td>${r.uf}</td><td>${esc(r.tate)}</td><td>${esc(r.nome)}</td><td>${[r.div ? 'Pontos diferentes do recálculo' : '', r.fora ? 'Fora da d_Pessoal' : ''].filter(Boolean).join(' · ')}</td><td class="wrap">${(cp => cp ? `${rotRegra(cp)}<div class="hint">${CAUSA[cp.causa].t}</div>` : '')(r.div && apDe(r.uf) ? causaPrincipal(apDe(r.uf), r.tate) : null)}</td><td class="num">${n1(r.pts)}</td><td class="num">${n1(r.recalc)}</td><td class="num">${n1(r.recalc - r.pts)}</td></tr>`).join('')) : '<div class="alerta al-ok">Nenhum alerta.</div>');
   if (sel === 'aten') html += aten.length ? tab('<th>UF</th><th>Matrícula TATE</th><th>Nome</th><th>Motivo</th>',
     aten.slice(0, 300).map(r => `<tr class="r-aten"><td>${r.uf}</td><td>${esc(r.tate)}</td><td>${esc(r.nome)}</td><td>${[cadIncompleto(r.p) ? 'Cadastro incompleto na d_Pessoal (regional, seccional, função ou setor)' : '', r.b.O[0] > 0 ? `${n1(r.b.O[0])} pontos em setor desconhecido na base` : ''].filter(Boolean).join(' · ')}</td></tr>`).join('')) : '<div class="alerta al-ok">Nenhuma pendência neste nível.</div>';
   if (sel === 'info') html += stat.length ? tab('<th>UF</th><th>Matrícula TATE</th><th>Nome</th><th>Status</th><th class="num">Pontos</th>',
@@ -1385,6 +1387,7 @@ function agDet(uf, tate) {
     <p class="hint">TATE ${esc(r.tate)} · Cód. ${esc(r.cod) || '—'} · ${esc(r.funcao)} · ${esc(r.regional)} / ${esc(r.seccional)} · ${r.uf} · ${esc(r.status) || 'sem status'}</p>
     ${r.div ? `<div class="alerta al-warn">⚠ ALERTA: pontos da planilha (${n1(r.pts)}) diferentes do recálculo pelas Tabelas Base (${n1(r.recalc)}). Diferença: ${n1(r.recalc - r.pts)}.${r.pend ? ` ${n0(r.pend)} serviço(s) aguardam decisão do operador.` : ''}</div>` : ''}
     ${r.fora ? '<div class="alerta al-warn">⚠ ALERTA: agente não está na d_Pessoal. Função e regional desconhecidas; sem Bônus Cenira.</div>' : ''}
+    ${r.div ? vOndeDiferenca(a, r.tate) : ''}
     <div class="mgrid" style="margin-top:10px">
       <div class="tbox"><table><thead><tr><th>Setor · perímetro</th><th class="num">Pontos</th><th class="num">Serviços</th></tr></thead><tbody>
         ${BUCKETS.filter(([k]) => k !== 'O' || r.b.O[1]).map(([k, l]) => `<tr><td>${l}</td><td class="num">${n1(r.b[k][0])}</td><td class="num">${n0(r.b[k][1])}</td></tr>`).join('')}
@@ -2223,7 +2226,7 @@ function camposComPendencia(uf, r) {
     else if (/^Matrícula CNG fora do padrão/.test(m)) marca('cng', i.nivel, `${rot}: CNG fora do padrão (só aviso)`);
     else if (/^Status com grafia diferente/.test(m)) marca('status', i.nivel, `${rot}: grafia diferente da lista (só aviso)`);
     else if (/^Espaço sobrando: /.test(m)) m.replace(/^Espaço sobrando: /, '').split(', ').forEach(l => marca(porRot[NORM(l)], i.nivel, `${rot}: espaço sobrando no início ou no fim (só aviso)`));
-    else if (/^Edição manual mantida/.test(m)) PES_COLS.forEach(([k, l]) => { if (m.includes(l + ' (planilha:')) marca(k, i.nivel, `${rot}: planilha traz outro valor (só aviso)`); });
+    else if (/^Corrigido no painel, a planilha/.test(m)) PES_COLS.forEach(([k, l]) => { if (m.includes(l + ' (planilha:')) marca(k, i.nivel, `${rot}: planilha traz outro valor (só aviso)`); });
   });
   return out;
 }
@@ -2249,7 +2252,7 @@ function formEditarPessoa(uf, id) {
     const inp = k === 'status'
       ? `<select id="e_${k}">${(STATUS_LISTA.includes(v) ? STATUS_LISTA : [v, ...STATUS_LISTA]).map(s => `<option ${s === v ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>`
       : `<input id="e_${k}" value="${esc(v)}" autocomplete="off">`;
-    const trava = ed.has(k) ? `<span class="hint" style="display:block;margin-top:2px">🔒 Editado à mão: a planilha não altera${r.planilha && r.planilha[k] !== undefined && S(r.planilha[k]) !== v ? ` (planilha traz "${esc(r.planilha[k])}")` : ''} · <label style="display:inline"><input type="checkbox" id="lib_${k}"> voltar a seguir a planilha</label></span>` : '';
+    const trava = ed.has(k) ? `<span class="hint" style="display:block;margin-top:2px">🔒 Corrigido no painel: a próxima carga da planilha não desfaz esta correção${r.planilha && r.planilha[k] !== undefined && S(r.planilha[k]) !== v ? ` (planilha traz "${esc(r.planilha[k])}")` : ''} · <label style="display:inline"><input type="checkbox" id="lib_${k}"> voltar a seguir a planilha</label></span>` : '';
     const pc = pend[k], hl = pc ? ` campo-${pc.tipo}" data-hl="${pc.tipo}" data-orig="${esc(v)}" data-vazio="${pc.vazio ? 1 : 0}` : '';
     return `<label class="fld${hl}">${l}${k === 'tate' || k === 'nome' ? ' *' : ''}${inp}${pc ? `<span class="campo-ms">${esc([...new Set(pc.msgs)].join(' · '))}</span>` : ''}${trava}</label>`;
   };
@@ -2257,7 +2260,7 @@ function formEditarPessoa(uf, id) {
   modal(`<h3>Editar agente · d_Pessoal ${uf}</h3><p class="hint">${esc(r.nome)} · TATE ${esc(r.tate) || '—'}${r.ausente ? ' · <span class="pill p-aten">Não veio na última carga</span>' : ''}</p>
     <div id="pendCampos" class="alerta ${nEr ? 'al-crit' : 'al-info'}" style="margin-top:8px;${nEr || nAv ? '' : 'display:none'}">${[nEr ? `${nEr} campo(s) para corrigir` : '', nAv ? `${nAv} aviso(s) de formato` : ''].filter(Boolean).join(' · ')}</div>
     <div class="mgrid" style="margin-top:8px">${PES_COLS.map(campo).join('')}</div>
-    <p class="hint" style="margin-top:8px">O valor é gravado exatamente como digitado. Campos alterados aqui <b>prevalecem sobre a planilha</b> nas próximas cargas.<br>
+    <p class="hint" style="margin-top:8px">A correção vale no painel na hora, gravada exatamente como digitada, e <b>prevalece sobre a planilha</b> nas próximas cargas. Para levar ao arquivo original, use <b>Extrair base</b> na d_Pessoal.<br>
     ⚠ <b>Matrícula TATE</b> é a ligação com a base de serviço: se mudar, os serviços só voltam a ser encontrados quando a nova TATE vier na base.</p>
     <div class="btn-row"><button class="btn btn-s" data-act="fechar">Cancelar</button><button class="btn btn-p" data-act="pesSalvarEd" data-uf="${uf}" data-id="${id}">Salvar alterações</button></div>`);
 }
@@ -2432,6 +2435,61 @@ function filaExtrair() {
   (ui.fila || []).forEach(g => g.itens.forEach(it => { const ks = it.keys || [it.key], c = it.nivel !== 'crit' && ks.every(ehCiente) ? state.cientes[ks[0]] : null;
     rows.push([g.t, NIVEL_ROT[it.nivel], it.origem, it.uf || '', it.msg, it.afeta === '' || it.afeta === undefined ? '' : Number(it.afeta), it.un || '', c ? `Ciente · ${c.por || ''} · ${c.quando}` : 'Pendente']); }));
   XLSX.write([{name: 'Fila de correção', bold: [0], widths: [34, 10, 16, 5, 90, 10, 10, 34], rows}], `Fila_de_correcao_${dataArq()}.xlsx`);
+}
+
+/* =====================================================================
+   RECÁLCULO — ONDE ESTÁ A DIFERENÇA (22/12)
+   Compara, serviço a serviço, os pontos da planilha com o recálculo pelas
+   Tabelas Base. Só mostra: não altera pontos oficiais nem Critérios.
+   ===================================================================== */
+const divMemo = new Map();
+const CAUSA = {
+  tn: {t: 'Tabela diz n, sistema diz s', g: 'div'}, ts: {t: 'Tabela diz s, sistema diz n', g: 'div'},
+  fora: {t: 'Fora da tabela', g: 'decidir'}, peso: {t: 'Peso diferente', g: 'div'}, sempeso: {t: 'Sem peso na A2/A2.1', g: 'tabelas'}
+};
+function divergencias(a) {                     // uma passada por estado+mês, guardada até o próximo recálculo
+  const M = a.M, key = `${M.uf}|${M.mes}|${verCalc}`, hit = divMemo.get(M.uf);
+  if (hit && hit.key === key) return hit.res;
+  const R = a.R, c = M.col, d = M.dic;
+  const sisS = d.valSis.map(v => NORM(v) === 'S'), ng = d.tipo.map(t => NORM(t) === 'NG'), bk = d.setor.map(bucketServ);
+  const semPeso = new Set((R.semPeso || []).map(x => x.tipo + '|' + x.per + '|' + x.sec));
+  const porAg = new Map(), porRegra = new Map();
+  for (let i = 0; i < M.n; i++) {
+    if (ng[c.tipo[i]] || bk[c.setor[i]] === 'N') continue;
+    const s = sisS[c.valSis[i]], ps = c.ptsSis[i], pl = s ? (isNaN(ps) ? 0 : ps) : 0, rc = R.pts[i], dif = rc - pl;
+    if (Math.abs(dif) < 0.005) continue;
+    const v = R.val[i], tipo = d.tipo[c.tipo[i]], kind = c.kind[i];
+    const causa = v === 2 ? 'fora' : v === 0 && s ? 'tn' : v === 1 && !s ? 'ts' : semPeso.has(tipo + '|' + d.per[c.per[i]] + '|' + d.sec[c.sec[i]]) ? 'sempeso' : 'peso';
+    const origem = kind === 1 ? 'Nota' : kind === 2 ? 'Retorno' : 'Sem nota/retorno', valor = kind ? d.chave[c.chave[i]] : '(' + d.prod[c.prod[i]] + ')';
+    const kr = tipo + '|' + origem + '|' + valor + '|' + causa, cnt = c.cnt[i], tate = d.ag[c.ag[i]];
+    let ga = porAg.get(tate); if (!ga) porAg.set(tate, ga = new Map());
+    const o = ga.get(kr) || {tipo, origem, valor, causa, serv: 0, pl: 0, rc: 0}; o.serv += cnt; o.pl += pl; o.rc += rc; ga.set(kr, o);
+    const g = porRegra.get(kr) || {uf: M.uf, tipo, origem, valor, causa, serv: 0, dif: 0, ags: new Set()}; g.serv += cnt; g.dif += dif; g.ags.add(tate); porRegra.set(kr, g);
+  }
+  const ord = arr => arr.sort((x, y) => Math.abs(y.rc - y.pl) - Math.abs(x.rc - x.pl));
+  const res = {porAg: new Map([...porAg].map(([t, m]) => [t, ord([...m.values()])])), regras: [...porRegra.values()].sort((x, y) => Math.abs(y.dif) - Math.abs(x.dif))};
+  divMemo.set(M.uf, {key, res}); return res;
+}
+const causaPrincipal = (a, tate) => { const l = divergencias(a).porAg.get(tate); return l && l.length ? l[0] : null; };
+const rotRegra = x => `${esc(x.tipo)} · ${x.origem === 'Sem nota/retorno' ? 'sem nota/retorno' : x.origem + ' "' + esc(x.valor) + '"'}`;
+const btnRegra = x => podeCiente() ? `<button class="lnk" data-act="filaIr" data-g="${CAUSA[x.causa].g}">Ver regra na fila</button>` : '';   // gestor e visualizador não acessam a fila
+
+function vOndeDiferenca(a, tate) {
+  const l = divergencias(a).porAg.get(tate) || []; if (!l.length) return '';
+  const tot = l.reduce((s, x) => s + x.rc - x.pl, 0);
+  return `<div class="sec" style="margin-top:12px">Onde está a diferença ${fx('Como ler', 'Serviço a serviço: pontos da planilha (oficiais) × pontos recalculados pelas Tabelas Base. A causa diz qual regra provoca a diferença. Nada aqui altera os pontos oficiais.')}</div>
+    <div class="tbox"><table><thead><tr><th>Serviço · nota/retorno</th><th>Causa</th><th class="num">Serviços</th><th class="num">Planilha</th><th class="num">Recálculo</th><th class="num">Diferença</th><th></th></tr></thead><tbody>
+    ${l.slice(0, 30).map(x => `<tr><td class="wrap">${rotRegra(x)}</td><td>${CAUSA[x.causa].t}</td><td class="num">${n0(x.serv)}</td><td class="num">${n1(x.pl)}</td><td class="num">${n1(x.rc)}</td><td class="num"><b>${n1(x.rc - x.pl)}</b></td><td>${btnRegra(x)}</td></tr>`).join('')}
+    <tr class="hit"><td colspan="5">Total da diferença${l.length > 30 ? ` (${l.length} regras; mostrando as 30 maiores)` : ''}</td><td class="num"><b>${n1(tot)}</b></td><td></td></tr></tbody></table></div>`;
+}
+function vResumoRegras(aps) {
+  const regras = aps.flatMap(a => divergencias(a).regras); if (!regras.length) return '';
+  regras.sort((x, y) => Math.abs(y.dif) - Math.abs(x.dif));
+  const tot = regras.reduce((s, x) => s + Math.abs(x.dif), 0), top = regras.slice(0, 6), pTop = tot ? top.reduce((s, x) => s + Math.abs(x.dif), 0) / tot : 0;
+  return `<div class="alerta al-warn" style="margin-bottom:8px"><b>${Math.round(pTop * 100)}% da diferença do recálculo vem de ${top.length} regra(s).</b> Decidir essas regras nos Critérios resolve a maior parte dos alertas. Os pontos oficiais (planilha) não mudam.</div>
+    <div class="tbox" style="margin-bottom:10px"><table><thead><tr><th>UF</th><th>Serviço · nota/retorno</th><th>Causa</th><th class="num">Agentes</th><th class="num">Serviços</th><th class="num">Diferença (pts)</th><th></th></tr></thead><tbody>
+    ${top.map(x => `<tr><td>${x.uf}</td><td class="wrap">${rotRegra(x)}</td><td>${CAUSA[x.causa].t}</td><td class="num">${n0(x.ags.size)}</td><td class="num">${n0(x.serv)}</td><td class="num">${n1(x.dif)}</td><td>${btnRegra(x)}</td></tr>`).join('')}
+    </tbody></table></div>`;
 }
 
 /* =====================================================================
@@ -2779,6 +2837,7 @@ document.addEventListener('click', async e => {
     case 'cienteDesf': { const it = (ui.errLista || [])[+b.dataset.i]; if (it) marcarCiente([it], true); break; }
     case 'cienteDesfK': if (podeCiente() && state.cientes && state.cientes[b.dataset.k]) { delete state.cientes[b.dataset.k]; if (temAuditoria()) auditar('desfez ciente', {itens: 1}); salvar(); render(); toast('Ciente desfeito.'); } break;
     case 'filaExtrair': filaExtrair(); break;
+    case 'filaIr': fechar(); ui.err.mes = ui.pp.mes || ui.err.mes; ui.err.nivel = ''; ui.err.grupo = b.dataset.g; ui.err.sel = new Set(); ui.err.verCiente = false; ui.err.aberto = null; ui.view = 'erros'; ui.sel = null; render(); break;
     case 'errF': ui.err[b.dataset.f] = b.dataset.v; ui.err.sel = new Set(); render(); break;
     case 'errAbrir': ui.err.aberto = ui.err.aberto === b.dataset.id ? null : b.dataset.id; render(); break;
     case 'errBloco': ui.view = 'base'; ui.sub = b.dataset.sub || 'cri'; if (b.dataset.b) ui.bloco = b.dataset.b; ui.sel = null; render(); break;
