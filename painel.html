@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-UFBYojFchOjkuDZG77e6Hje4rJApV6hg+BQa1HUcNb4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-ABSv4g0PuhrqlnGHneOO/MaoHUE341ySBQQJ/U9XfQA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>Campanha Operacional e Administrativa - CENEGED MA/PI</title>
@@ -167,6 +167,7 @@ select:focus,input:focus{outline:none;border-color:var(--vm)}
 .btn-perigo{background:#A32D2D;color:#fff;border:none}
 .fc-x{display:block;margin-top:6px;color:#A32D2D;font-size:12px}
 .lnk.perigo-l{color:#A32D2D}
+.mes-box{margin-top:10px;background:var(--bg)}.mes-box select{min-width:180px}
 .online-cnt{background:var(--vd-cl);color:#3B6D11;border:1px solid #c0dd97;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer;margin-right:10px;font-family:inherit}
 .fld.campo-er input,.fld.campo-er select{background:#FCEBEB;border-color:#E24B4A;color:#501313}
 .fld.campo-av input,.fld.campo-av select{background:#E6F1FB;border-color:#85B7EB;color:#042C53}
@@ -305,12 +306,15 @@ const XLSX = (() => {
   }
   const xml = t => new DOMParser().parseFromString(t, 'application/xml');
   const colIdx = ref => { let c = 0; for (const ch of ref.replace(/\d+/g, '')) c = c * 26 + ch.charCodeAt(0) - 64; return c - 1; };
-  async function read(buf, onProg) {
+  async function read(buf, onProg, aba) {          // aba: nome da aba; '?' devolve a lista de abas
     const get = await unzip(buf);
     const wb = xml(await get('xl/workbook.xml') || '');
     const rels = xml(await get('xl/_rels/workbook.xml.rels') || '<r/>');
     const relMap = {}; for (const r of rels.getElementsByTagName('Relationship')) relMap[r.getAttribute('Id')] = r.getAttribute('Target');
-    const sh = wb.getElementsByTagName('sheet')[0]; if (!sh) throw new Error('Planilha sem abas.');
+    const shs = [...wb.getElementsByTagName('sheet')]; if (!shs.length) throw new Error('Planilha sem abas.');
+    if (aba === '?') return shs.map(s => s.getAttribute('name'));
+    const sh = aba ? shs.find(s => String(s.getAttribute('name')).trim().toUpperCase() === String(aba).trim().toUpperCase()) : shs[0];
+    if (!sh) return null;
     let tgt = relMap[sh.getAttribute('r:id')] || 'worksheets/sheet1.xml';
     tgt = tgt.startsWith('/') ? tgt.slice(1) : 'xl/' + tgt.replace(/^\.\//, '');
     const sst = []; const ss = await get('xl/sharedStrings.xml');
@@ -1175,8 +1179,7 @@ function diasTrabCalc(M) {               // dias trabalhados = último dia da ba
 function ultimoDia(M) { let m = 0; for (const x of M.col.dia) if (x > m) m = x; return m; }
 
 /* ---------- bônus e desconto (fontes ainda não carregadas) ---------- */
-function dadosBonus(uf, mes, tate) { return null; }          // virá das tabelas de CNL, refaturamento e reclamação (item 34)
-function dadosDesconto(uf, mes, tate) { return null; }       // virá da planilha base de descontos (item 60)
+/* dadosBonus e dadosDesconto: ver DADOS DO MÊS */
 function avaliarBonus(uf, p, faixa, dados) {
   if (!p || !ehLeiturista(p.funcao)) return {aplica: false, pend: false, pct: 0};
   if (!dados) return {aplica: true, pend: true, pct: 0};
@@ -1198,8 +1201,9 @@ function apurar(M) {
   const ag = new Map();
   for (let i = 0; i < n; i++) {
     const ai = c.ag[i]; let A = ag.get(ai);
-    if (!A) { A = {pts: 0, serv: 0, b: Object.fromEntries(BUCKETS.map(([k]) => [k, [0, 0]])), dias: new Float64Array(32)}; ag.set(ai, A); }
-    if (ngT[c.tipo[i]] || bk[c.setor[i]] === 'N') continue;     // Negociação: agente fica, serviço não conta
+    if (!A) { A = {pts: 0, serv: 0, leit: 0, b: Object.fromEntries(BUCKETS.map(([k]) => [k, [0, 0]])), dias: new Float64Array(32)}; ag.set(ai, A); }
+    if (ngT[c.tipo[i]] || bk[c.setor[i]] === 'N') continue;     // Negociação da base A1: agente fica, serviço não conta (vem da base própria)
+    if (bk[c.setor[i]] === 'L') A.leit += c.cnt[i];             // total de leituras do mês, sem distinção de validade (D1 CNL%)
     if (!sisS[c.valSis[i]]) continue;
     const ps = c.ptsSis[i], p = isNaN(ps) ? 0 : ps, cnt = c.cnt[i], b = bk[c.setor[i]];
     const k = b === 'N' || b === 'O' ? b : b + (perU[c.per[i]] ? 'U' : 'R');
@@ -1208,22 +1212,27 @@ function apurar(M) {
   const diasCalc = diasTrabCalc(M), dk = M.uf + '|' + M.mes;
   const dias = state.dias && isNum(state.dias[dk]) ? toNum(state.dias[dk]) : diasCalc;
   const rows = [];
-  ag.forEach((A, ai) => {
-    const tate = d.ag[ai], p = R.pesUF.get(S(tate).trim()) || null, base = M.ag[tate] || {}, RA = R.ag.get(ai);
+  const NG = negAnalise(M.uf, M.mes), vistosNG = new Set();
+  const linha = (A, tate, RA) => {
+    const p = R.pesUF.get(S(tate).trim()) || null, base = M.ag[tate] || {};
+    const NGa = NG && NG.porTate.get(S(tate).trim());              // Negociação do mês: soma nos pontos oficiais
+    if (NGa) { vistosNG.add(S(tate).trim()); A.pts += NGa.pts; A.serv += NGa.serv; A.b.N[0] += NGa.pts; A.b.N[1] += NGa.serv; for (let k = 0; k < 32; k++) A.dias[k] += NGa.dias[k]; }
     const {faixa, prox} = faixaDe(M.uf, A.pts), prod = faixa ? A.pts * toNum(faixa.fator) : 0;
     const desc = dadosDesconto(M.uf, M.mes, tate), dPct = desc && isNum(desc.pct) ? toNum(desc.pct) : null;
     const dR = prod * (dPct || 0), saldo = prod - dR;
-    const bon = avaliarBonus(M.uf, p, faixa, dadosBonus(M.uf, M.mes, tate)), bR = saldo * bon.pct;
+    const bon = avaliarBonus(M.uf, p, faixa, dadosBonus(M.uf, M.mes, tate, A, p)), bR = saldo * bon.pct;
     const ptsProj = dias > 0 ? Math.max(A.pts, A.pts / dias * DIAS_MES) : A.pts, fp = faixaDe(M.uf, ptsProj).faixa;
     const prodProj = fp ? ptsProj * toNum(fp.fator) : 0;
-    const recalc = RA ? RA.pontos : 0;
+    const recalc = (RA ? RA.pontos : 0) + (NGa ? NGa.rc : 0);
     rows.push({uf: M.uf, mes: M.mes, tate, cod: p ? p.cod : base.cod, nome: p ? p.nome : base.nome, cng: p ? p.cng : base.cng,
       funcao: p ? S(p.funcao) : '(fora da d_Pessoal)', regional: p ? S(p.regional) : '(fora da d_Pessoal)', seccional: p ? S(p.seccional) : '(fora da d_Pessoal)',
       setorCad: p ? S(p.setor) : '', grupo: p ? SETOR_GRUPO(p.setor) : 'Outros', status: p ? S(p.status) : '', p, fora: !p, leit: !!(p && ehLeiturista(p.funcao)),
-      pts: A.pts, serv: A.serv, b: A.b, porDia: A.dias, recalc, pend: RA ? RA.pend : 0, div: Math.abs(recalc - A.pts) > 0.005,
+      pts: A.pts, serv: A.serv, b: A.b, porDia: A.dias, recalc, pend: (RA ? RA.pend : 0) + (NGa ? NGa.pend : 0), div: Math.abs(recalc - A.pts) > 0.005, leitTot: A.leit || 0,
       faixa, prox, falta: prox ? toNum(prox.qtd) - A.pts : 0, prod, dPct, dR, saldo, bon, bR, total: saldo + bR,
       ptsProj, fxProj: fp, totalProj: prodProj * (1 - (dPct || 0)) * (1 + bon.pct)});
-  });
+  };
+  ag.forEach((A, ai) => linha(A, d.ag[ai], R.ag.get(ai)));
+  if (NG) NG.porTate.forEach((o, t) => { if (!vistosNG.has(t)) linha({pts: 0, serv: 0, leit: 0, b: Object.fromEntries(BUCKETS.map(([k]) => [k, [0, 0]])), dias: new Float64Array(32)}, t, null); });   // só Negociação
   return {M, R, rows, diasCalc, dias, ultimo: ultimoDia(M)};
 }
 const apMemo = new Map();
@@ -1501,6 +1510,7 @@ function coletarErros(soCache) {
   issuesCriterios().forEach(i => add({nivel: i.nivel, origem: 'Critérios', uf: (i.msg.match(/\b(MA|PI)\b/) || [])[1] || '', msg: i.msg, afeta: '', acao: 'abrir', bloco: i.bloco, sub: 'cri'}));
   issuesFaixas().forEach(i => add({nivel: i.nivel, origem: 'Faixas e Bônus', uf: (i.msg.match(/^(MA|PI)/) || [])[1] || '', msg: i.msg, afeta: '', acao: 'abrir', sub: 'fai'}));
   issuesBonus().forEach(i => add({nivel: i.nivel, origem: 'Faixas e Bônus', uf: (i.msg.match(/\b(MA|PI)\b/) || [])[1] || '', msg: i.msg, afeta: '', acao: 'abrir', sub: 'bon'}));
+  mdColetar(E.mes, add);                                      /* Negociação, Bônus do mês e Descontos */
   return out;
 }
 function resolvidos() {
@@ -1760,6 +1770,9 @@ const TIPO_AJUDA = {
 };
 function adivinharTipo(nome) {
   const n = NORM(nome), uf = /(^|[^A-Z])PI([^A-Z]|$)/.test(n) ? 'PI' : 'MA';
+  if (/NEGOCIA/.test(n)) return 'neg';
+  if (/DESCONTO/.test(n)) return 'desc';
+  if (/BONUS/.test(n) && /BASE/.test(n) && !/REGRA|TABELA/.test(n)) return 'bdados';
   if (/PESSOAL/.test(n)) return 'pes' + uf;
   if (/SERVI|A1_/.test(n)) return 'serv' + uf;
   if (/CRITERIO/.test(n)) return 'cri';
@@ -1769,6 +1782,7 @@ function adivinharTipo(nome) {
 }
 function mesesImp() {
   const ms = new Set((state.servIndex || []).map(x => x.mes)); ms.add(new Date().toISOString().slice(0, 7));
+  MD_TIPOS.forEach(t => Object.keys(state[t] || {}).forEach(m => ms.add(m)));
   return [...ms].sort().reverse();
 }
 const ultimaVersao = tab => (state.hist || []).find(x => x.tab === tab);
@@ -1791,7 +1805,7 @@ function fontes(mes) {
   };
   const futura = (chave, nome) => ({chave, nome, st: 'futura', info: 'Aguardando o modelo da planilha', futura: true});
   return [serv('MA'), serv('PI'), tab('pesMA', 'd_Pessoal MA'), tab('pesPI', 'd_Pessoal PI'), tab('cri', 'Critérios e Pesos'), tab('fai', 'Faixas e Fator'), tab('bon', 'Bônus Cenira'),
-    futura('cnl', 'CNL'), futura('refat', 'Refat. / Reclamação'), futura('desc', 'Descontos')];
+    mdFonte('neg', 'Negociação', mes), mdFonte('bdados', 'Bônus do mês', mes), mdFonte('desc', 'Descontos', mes)];
 }
 
 /* ---------- tela ---------- */
@@ -1804,7 +1818,7 @@ function vImportar() {
     {nome: 'Serviço PI', ok: pronto(by.servPI), data: by.servPI.h ? dataCurta(by.servPI.h.quando) : '', tipo: 'servPI'},
     {nome: 'd_Pessoal', ok: pronto(by.pesMA) && pronto(by.pesPI), data: [ultimaVersao('pesMA'), ultimaVersao('pesPI')].filter(Boolean).map(v => dataCurta(v.quando))[0] || '', tipo: !pronto(by.pesMA) ? 'pesMA' : 'pesPI'},
     {nome: 'Tabelas Base', ok: ['cri', 'fai', 'bon'].every(t => pronto(by[t])), data: ultimaVersao('cri') ? dataCurta(ultimaVersao('cri').quando) : '', tipo: ['cri', 'fai', 'bon'].find(t => !pronto(by[t])) || 'cri'},
-    {nome: 'CNL', ok: false, futura: true}, {nome: 'Refat./Recl.', ok: false, futura: true}, {nome: 'Descontos', ok: false, futura: true}];
+    ...[['neg', 'Negociação'], ['bdados', 'Bônus do mês'], ['desc', 'Descontos']].map(([t, nome]) => ({nome, ok: pronto(by[t]), data: by[t].h && by[t].st !== 'falta' ? dataCurta(by[t].h.quando) : '', tipo: t}))];
   const feitos = trilha.filter(x => x.ok).length, falta = trilha.filter(x => !x.ok).map(x => x.nome);
   const C = 2 * Math.PI * 44, arco = C * feitos / trilha.length;
   const etapa = x => x.ok
@@ -1824,15 +1838,15 @@ function vImportar() {
     if (I.menu !== f.chave) return '';
     if (f.futura) return `<div class="cmenu"><button data-act="impFutura">Como enviar o modelo</button></div>`;
     const temDados = f.st === 'ok' || f.st === 'pend';
-    const desf = f.tab ? (state.hist || []).filter(x => x.tab === f.tab).length > 1 : !!(f.h);
+    const desf = f.md ? !!(f.h && f.h.sit === 'Ativa') : f.tab ? (state.hist || []).filter(x => x.tab === f.tab).length > 1 : !!(f.h);
     return `<div class="cmenu">
       <button data-act="wizAbrir" data-tipo="${f.tipo}">⬆ Carregar nova</button>
       ${f.uf && temDados ? `<button data-act="impVer" data-uf="${f.uf}" data-mes="${f.mes}">🔍 Ver recálculo e alertas</button>` : ''}
       ${desf ? `<button data-act="impDesfazer" data-chave="${f.chave}">↶ Desfazer última</button>` : ''}
-      <button data-act="impHist" data-f="${f.tab ? (f.tab.startsWith('pes') ? 'pes' : f.tab) : 'serv'}">🕘 Ver histórico</button>
+      <button data-act="impHist" data-f="${f.md ? f.chave : f.tab ? (f.tab.startsWith('pes') ? 'pes' : f.tab) : 'serv'}">🕘 Ver histórico</button>
       ${temDados && podeExcluir() ? `<button class="perigo" data-act="impExcluir" data-chave="${f.chave}" data-mes="${f.mes || ''}">⚠ Excluir</button>` : ''}</div>`;
   };
-  const cards = `<div id="dropZone" class="dropz" data-act="wizAbrir" data-tipo=""><b>⬆ Solte a planilha aqui</b> ou clique para escolher · o painel reconhece se é base de serviço, d_Pessoal ou Tabela Base pelo nome do arquivo</div>
+  const cards = `<div id="dropZone" class="dropz" data-act="wizAbrir" data-tipo=""><b>⬆ Solte a planilha aqui</b> ou clique para escolher · o painel reconhece pelo nome do arquivo: base de serviço, d_Pessoal, Tabelas Base, Negociação, Bônus do mês ou Descontos. O mês de referência é perguntado em toda carga.</div>
   <div class="fcards">${F.map(f => `<div class="fcard st-${f.st}${I.menu === f.chave ? ' aberto' : ''}">
     <div class="fc-h"><b>${f.nome}</b><button class="fc-m" data-act="impMenu" data-chave="${f.chave}" aria-label="Ações de ${f.nome}">⋯</button></div>
     ${badge(f)}<div class="hint" style="margin-top:4px">${esc(f.info)}</div>${podeExcluir() && (f.st === 'ok' || f.st === 'pend') ? `<button class="lnk fc-x" data-act="impExcluir" data-chave="${f.chave}" data-mes="${f.mes || ''}">⚠ Excluir</button>` : ''}${menu(f)}</div>`).join('')}</div>`;
@@ -1853,25 +1867,27 @@ function vAtividade() {
   const ativaTab = new Set(TABS_BASE.map(t => (H.find(x => x.tab === t) || {}).id));
   const acao = x => {
     if (x.origem === 'exclusao') return ['Exclusão', 'p-crit'];
-    if (x.tab === 'serv') return x.sit === 'Desfeita' ? ['Desfeita', 'p-cz'] : ['Carga', 'p-ok'];
+    if (x.tab === 'serv' || MD_TIPOS.includes(x.tab)) return x.sit === 'Desfeita' ? ['Desfeita', 'p-cz'] : ['Carga', 'p-ok'];
     return {carga: ['Carga', 'p-ok'], manual: ['Edição', 'p-aten'], restauracao: ['Versão', 'p-cz'], inicial: ['Versão', 'p-cz'], backup: ['Versão', 'p-cz']}[x.origem] || ['Versão', 'p-cz'];
   };
   const oque = x => x.tab === 'serv'
     ? `Serviço ${x.uf} · ${mesNome(x.mes)}${x.linhas ? ' · ' + n0(x.linhas) + ' linhas' : ''}${x.crit ? ` · <span style="color:#A32D2D">${n0(x.crit)} críticos</span>` : ''}${x.sit && !['Ativa', 'Excluída', 'Desfeita'].includes(x.sit) ? ` · <span class="hint">${esc(x.sit)}</span>` : ''}`
-    : `${TAB_NOME[x.tab]}${x.uf ? ' ' + x.uf : ''}${x.arquivo ? ' · ' + esc(x.arquivo) : ''}${x.origem === 'exclusao' ? '' : ' · ' + n0(x.linhas) + ' linhas'}`;
+    : MD_TIPOS.includes(x.tab) ? `${TAB_NOME[x.tab]} · ${mesNome(x.mes)}${x.arquivo ? ' · ' + esc(x.arquivo) : ''}${x.agentes ? ' · ' + n0(x.agentes) + ' agentes' : ''}${x.mesArq && x.mesArq !== x.mes ? ` · <span style="color:#854F0B">arquivo indica ${mesNome(x.mesArq)}</span>` : ''}${x.sit && !['Ativa', 'Excluída', 'Desfeita'].includes(x.sit) ? ` · <span class="hint">${esc(x.sit)}</span>` : ''}`
+    : `${TAB_NOME[x.tab]}${x.uf ? ' ' + x.uf : ''}${x.arquivo ? ' · ' + esc(x.arquivo) : ''}${x.origem === 'exclusao' ? '' : ' · ' + n0(x.linhas) + ' linhas'}${x.vigencia ? ' · vale a partir de ' + mesNome(x.vigencia) : ''}`;
   const botao = x => {
     if (x.origem === 'exclusao' && x.tab === 'serv') return '<span class="hint">—</span>';
     if (x.tab === 'serv') {
       const ultima = H.find(y => y.tab === 'serv' && y.uf === x.uf && y.mes === x.mes && y.origem === 'carga' && y.sit !== 'Desfeita');
       return x.sit === 'Ativa' && ultima && ultima.id === x.id ? `<button class="lnk" data-act="desfazerServ" data-id="${x.id}">↶ Desfazer</button>` : '<span class="hint">—</span>';
     }
+    if (MD_TIPOS.includes(x.tab)) return x.sit === 'Ativa' ? `<button class="lnk" data-act="mdDesfazer" data-id="${x.id}">↶ Desfazer</button>` : '<span class="hint">—</span>';
     if (ativaTab.has(x.id)) return H.filter(y => y.tab === x.tab).length > 1 ? `<button class="lnk" data-act="impDesfazer" data-chave="${x.tab}">↶ Desfazer</button>` : '<span class="hint">—</span>';
     return `<button class="lnk" data-act="histRestaurar" data-id="${x.id}">🕘 Restaurar</button>`;
   };
   const chip = (v, l) => `<button class="chip ${f === v ? 'on' : ''}" data-act="histF" data-v="${v}">${l}</button>`;
   return `<div class="bar" style="margin-top:1.2rem"><span class="sec" style="margin:0">Atividade recente ${fx('Regra', `Tabelas Base: guarda as ${HIST_MAX_TAB} últimas versões de cada uma. Base de serviço: ${SERV_MESES} últimos meses e 1 versão anterior de cada mês (para Desfazer).`)}</span>
     <span>${podeExcluir() && H.length ? `<button class="lnk perigo-l" data-act="limparHist">🗑 Limpar histórico</button> · ` : ''}<button class="lnk" data-act="tlTudo">${I.tudo ? 'Ver só as últimas 5' : 'Ver tudo'}</button></span></div>
-  ${I.tudo ? `<div class="chips" style="margin-bottom:8px">${chip('', 'Todas')}${chip('serv', 'Base de serviço')}${chip('pes', 'd_Pessoal')}${chip('cri', 'Critérios')}${chip('fai', 'Faixas')}${chip('bon', 'Bônus')}</div>` : ''}
+  ${I.tudo ? `<div class="chips" style="margin-bottom:8px">${chip('', 'Todas')}${chip('serv', 'Base de serviço')}${chip('pes', 'd_Pessoal')}${chip('cri', 'Critérios')}${chip('fai', 'Faixas')}${chip('bon', 'Bônus')}${chip('neg', 'Negociação')}${chip('bdados', 'Bônus do mês')}${chip('desc', 'Descontos')}</div>` : ''}
   <div class="tbox"><table><thead><tr><th style="width:120px">Quando</th><th style="width:130px">Quem</th><th style="width:90px">Ação</th><th>O quê</th><th style="width:110px"></th>${podeExcluir() ? '<th style="width:34px"></th>' : ''}</tr></thead><tbody>
   ${lst.map(x => { const [a, c] = acao(x); return `<tr><td>${esc(x.quando)}</td><td>${esc(x.por || '—')}</td><td><span class="pill ${c}">${a}</span></td><td class="wrap">${oque(x)}</td><td>${botao(x)}</td>${podeExcluir() ? `<td>${histProtegida(x) ? '<span class="hint" title="Versão em uso: não pode ser apagada">🔒</span>' : `<button class="lnk" data-act="histApagar" data-id="${x.id}" title="Apagar esta linha do histórico">🗑</button>`}</td>` : ''}</tr>`; }).join('') || `<tr><td colspan="${podeExcluir() ? 6 : 5}" class="vazio">Nenhuma ação registrada.</td></tr>`}
   </tbody></table></div>`;
@@ -1910,6 +1926,9 @@ async function wizContinuar() {
       const rows = await XLSX.read(await W.file.arrayBuffer(), (t, p) => loading(true, `${t} ${Math.round(p * 100)}%`));
       loading(true, 'Conferindo pelas Tabelas Base…'); await new Promise(r => setTimeout(r, 0));
       W.p = prepServico(W.tipo.slice(4), rows, W.file.name);
+    } else if (MD_TIPOS.includes(W.tipo) || (W.tipo === 'bon' && (await XLSX.read(await W.file.arrayBuffer(), null, '?')).some(n => /CNL|REFAT/.test(NORM(n))))) {
+      if (W.tipo === 'bon') { W.tipo = 'bdados'; toast('Este arquivo é a base do Bônus do mês (CNL, Refat., Reclamação): tipo ajustado.'); }
+      W.p = await mdPreparar(W.tipo, W.file);
     } else {
       const rows = await lerArquivo(W.file), f = W.file.name;
       W.p = {pesMA: () => prepPessoal('MA', rows, f), pesPI: () => prepPessoal('PI', rows, f), cri: () => prepCriterios(rows, f), fai: () => prepFaixas(rows, f), bon: () => prepBonus(rows, f)}[W.tipo]();
@@ -1920,16 +1939,18 @@ async function wizContinuar() {
 }
 function wizPasso2() {
   const W = ui.wiz; if (!W || !W.p) return;
-  if (W.p.tipo === 'serv') previaServico(W.p); else previa(W.p);
+  if (W.p.tipo === 'serv') previaServico(W.p); else if (MD_TIPOS.includes(W.p.tipo)) previaMD(W.p); else previa(W.p);
   const m = $('#modal'), h3 = m.querySelector('h3');
   if (h3) h3.insertAdjacentHTML('afterend', stepper(2));
   const br = m.querySelector('.btn-row');
-  if (br) br.innerHTML = '<button class="btn btn-s" data-act="wizVoltar1">← Voltar</button><button class="btn btn-s" data-act="fechar">Cancelar</button><button class="btn btn-p" data-act="wizPasso3">Continuar →</button>';
+  if (br) { br.innerHTML = '<button class="btn btn-s" data-act="wizVoltar1">← Voltar</button><button class="btn btn-s" data-act="fechar">Cancelar</button><button class="btn btn-p" data-act="wizPasso3">Continuar →</button>'; br.insertAdjacentHTML('beforebegin', blocoMes(W)); mesAviso(); }
 }
 function wizPasso3() {
   const W = ui.wiz, p = W && W.p; if (!p) return;
+  if (!lerMesWiz(W)) return;
   let itens = [];
-  if (p.tipo === 'serv') {
+  if (MD_TIPOS.includes(p.tipo)) itens = mdItens(p, W.mes);
+  else if (p.tipo === 'serv') {
     p.res.forEach(({M}) => {
       const ex = (state.servIndex || []).find(x => x.uf === p.uf && x.mes === M.mes);
       itens.push(ex ? `Substitui a base ${p.uf} de <b>${mesNome(M.mes)}</b> (carregada em ${esc(ex.data)}). A versão atual fica guardada para <b>Desfazer</b>.` : `Inclui a base ${p.uf} de <b>${mesNome(M.mes)}</b> (${n0(M.n)} linhas).`);
@@ -1941,6 +1962,7 @@ function wizPasso3() {
     const tab = p.tipo === 'pes' ? 'pes' + p.uf : p.tipo, antes = linhasDe(tab, parteDe(tab));
     itens.push(`${p.tipo === 'pes' ? 'Atualiza' : 'Substitui'} <b>${TIPO_NOME[W.tipo]}</b> (hoje com ${n0(antes)} linhas).`);
     itens.push(`A versão atual fica no histórico (${HIST_MAX_TAB} últimas) para <b>Desfazer</b>.`);
+    if (W.mes) itens.push(`Vale a partir de <b>${mesNome(W.mes)}</b> (registrado no histórico).`);
     if (temNuvem()) itens.push('Para gestores e visualizadores verem o efeito, use "Publicar resultados" no Painel Principal.');
   }
   modal(`<h3>Confirmar carga · ${TIPO_NOME[W.tipo]}</h3>${stepper(3)}<p class="hint">${esc(W.file ? W.file.name : '')}</p>
@@ -1950,13 +1972,16 @@ function wizPasso3() {
 async function wizConfirmar() {
   const W = ui.wiz; if (!W || !W.p) return;
   pendente = W.p;
-  if (W.p.tipo === 'serv') await confirmarServ(); else { confirmar(); await histFila; }
-  const p = W.p, tab = p.tipo === 'serv' ? null : (p.tipo === 'pes' ? 'pes' + p.uf : p.tipo);
+  let mdH = null;
+  if (MD_TIPOS.includes(W.p.tipo)) { loading(true, 'Gravando…'); try { mdH = await mdConfirmar(W.p, W.mes); } finally { loading(false); } pendente = null; }
+  else if (W.p.tipo === 'serv') await confirmarServ(); else { confirmar(); await histFila; }
+  const p = W.p, tab = p.tipo === 'serv' || mdH ? null : (p.tipo === 'pes' ? 'pes' + p.uf : p.tipo);
+  if (tab && W.mes) { const hv = (state.hist || []).find(x => x.tab === tab); if (hv) { hv.vigencia = W.mes; salvar(); } }
   const h = p.tipo === 'serv' ? (state.hist || []).find(x => x.tab === 'serv' && x.uf === p.uf && x.origem === 'carga' && x.sit === 'Ativa') : null;
   modal(`<h3>Carga concluída</h3>${stepper(4)}
-    <div class="alerta al-ok"><span>✓</span><span><b>${TIPO_NOME[W.tipo]}</b> carregada${p.tipo === 'serv' ? ` (${p.res.map(x => mesNome(x.M.mes)).join(', ')})${temNuvem() ? ' e publicada' : ''}` : ''}.</span></div>
+    <div class="alerta al-ok"><span>✓</span><span><b>${TIPO_NOME[W.tipo]}</b> carregada${p.tipo === 'serv' ? ` (${p.res.map(x => mesNome(x.M.mes)).join(', ')})${temNuvem() ? ' e publicada' : ''}` : mdH ? ` (${mesNome(W.mes)})` : ''}.</span></div>
     <p class="hint">Errou o arquivo? Use Desfazer: volta exatamente como estava antes desta carga.</p>
-    <div class="btn-row">${h ? `<button class="btn btn-s" data-act="desfazerServ" data-id="${h.id}">↶ Desfazer esta carga</button>` : tab ? `<button class="btn btn-s" data-act="impDesfazer" data-chave="${tab}">↶ Desfazer esta carga</button>` : ''}<button class="btn btn-p" data-act="fechar">Fechar</button></div>`);
+    <div class="btn-row">${mdH ? `<button class="btn btn-s" data-act="mdDesfazer" data-id="${mdH.id}">↶ Desfazer esta carga</button>` : h ? `<button class="btn btn-s" data-act="desfazerServ" data-id="${h.id}">↶ Desfazer esta carga</button>` : tab ? `<button class="btn btn-s" data-act="impDesfazer" data-chave="${tab}">↶ Desfazer esta carga</button>` : ''}<button class="btn btn-p" data-act="fechar">Fechar</button></div>`);
   ui.wiz = null;
 }
 
@@ -1991,6 +2016,7 @@ async function desfazerServ(id) {
   finally { loading(false); }
 }
 function impDesfazer(chave) {
+  if (MD_TIPOS.includes(chave)) { const h = (state.hist || []).find(x => x.tab === chave && x.mes === ui.imp.mes && x.sit === 'Ativa'); if (!h) { toast('Não há carga para desfazer neste mês.', true); return; } return mdDesfazer(h.id); }
   if (chave.startsWith('serv')) {
     const uf = chave.slice(4), h = (state.hist || []).find(x => x.tab === 'serv' && x.uf === uf && x.mes === ui.imp.mes && x.origem === 'carga' && x.sit === 'Ativa');
     if (!h) { toast('Não há carga para desfazer neste mês.', true); return; }
@@ -2006,6 +2032,7 @@ const VAZIO = {pesMA: () => ({rows: [], carga: null}), pesPI: () => ({rows: [], 
 function impExcluir(chave, mesSel) {
   if (!podeExcluir()) { toast('Excluir é permitido só ao Admin.', true); return; }
   const mes = mesSel || ui.imp.mes;
+  if (MD_TIPOS.includes(chave)) return mdExcluirModal(chave, mes);
   let titulo, efeitos, volta;
   if (chave.startsWith('serv')) {
     const uf = chave.slice(4), x = (state.servIndex || []).find(y => y.uf === uf && y.mes === mes); if (!x) return;
@@ -2030,6 +2057,7 @@ function impExcluir(chave, mesSel) {
 async function excluirConfirmar(chave, mesSel) {
   if (!podeExcluir()) { toast('Excluir é permitido só ao Admin.', true); return; }
   if (S($('#confExcluir') && $('#confExcluir').value).trim().toUpperCase() !== 'EXCLUIR') { toast('Digite EXCLUIR para confirmar.', true); return; }
+  if (MD_TIPOS.includes(chave)) return mdExcluir(chave, mesSel || ui.imp.mes);
   if (chave.startsWith('serv')) {
     const uf = chave.slice(4), mes = mesSel || ui.imp.mes, x = (state.servIndex || []).find(y => y.uf === uf && y.mes === mes); if (!x) return;
     state.hist = state.hist || [];
@@ -2049,7 +2077,7 @@ async function excluirConfirmar(chave, mesSel) {
    ADMIN — excluir dados (todos os meses, Tabelas Base, apagar tudo),
    limpar histórico recente e extrair auditoria + registro de limpezas
    ===================================================================== */
-const histProtegida = x => x.tab !== 'serv' && (state.hist || []).find(y => y.tab === x.tab) === x;   // versão em uso de cada Tabela Base
+const histProtegida = x => x.tab !== 'serv' && !MD_TIPOS.includes(x.tab) && (state.hist || []).find(y => y.tab === x.tab) === x;   // versão em uso de cada Tabela Base
 const registrarLimpeza = (acao, oque, n) => {
   state.limpezas = state.limpezas || [];
   state.limpezas.unshift({quando: hoje(), por: quemSou(), acao, oque, linhas: n});
@@ -2107,6 +2135,7 @@ async function apagarTudoOk() {
     }
     let tabs = 0;
     for (const t of TABS_BASE) if (linhasDe(t, parteDe(t))) { definirParte(t, VAZIO[t]()); await registrarVersao(t, 'exclusao', 'Apagar tudo'); tabs++; }
+    MD_TIPOS.forEach(t => { state[t] = {}; });
     registrarLimpeza('apagou todos os dados', `${si.length} base(s) de serviço e ${tabs} Tabela(s) Base`, si.reduce((s, x) => s + (x.linhas || 0), 0));
     fechar(); salvar(); render(); toast('Todos os dados foram apagados.');
   } catch (e) { toast('Erro ao apagar: ' + e.message, true); }
@@ -2144,7 +2173,7 @@ async function histApagarOk(id) {
   registrarLimpeza('apagou linha do histórico', desc, sai.length);
   fechar(); salvar(); render(); toast('Linha apagada do histórico.');
 }
-const FILTRO_NOME = {'': 'Todas', serv: 'Base de serviço', pes: 'd_Pessoal', cri: 'Critérios', fai: 'Faixas', bon: 'Bônus'};
+const FILTRO_NOME = {'': 'Todas', serv: 'Base de serviço', pes: 'd_Pessoal', cri: 'Critérios', fai: 'Faixas', bon: 'Bônus', neg: 'Negociação', bdados: 'Bônus do mês', desc: 'Descontos'};
 const noFiltro = (x, f) => !f || (f === 'pes' ? x.tab.startsWith('pes') : x.tab === f);
 function limparHist() {
   if (!podeExcluir()) return;
@@ -2300,7 +2329,7 @@ window.addEventListener('scroll', () => { if (ui.pesMenu) { ui.pesMenu = null; r
 ui.err.grupo = null; ui.err.sel = new Set();
 const podeCiente = () => typeof podeEditar === 'function' ? podeEditar() : true;
 const semMes = m => S(m).replace(/ · [^·]+$/, '');
-const chaveItem = x => x.pessoa && x.acao === 'cadastrar' ? `c|${x.uf}|${S(x.pessoa.tate)}` : `e|${x.origem}|${x.uf}|${semMes(x.msg)}`;
+const chaveItem = x => x.pessoa && x.acao === 'cadastrar' ? `c|${x.uf}|${S(x.pessoa.tate || x.pessoa.cod)}` : `e|${x.origem}|${x.uf}|${semMes(x.msg)}`;
 const chavePesIss = (uf, i) => `p|${uf}|${i.r.id}|${i.msg}`;
 const ehCiente = k => !!(state.cientes && state.cientes[k]);
 const GRUPOS = [
@@ -2308,7 +2337,7 @@ const GRUPOS = [
   {k: 'div',       t: 'Revisar divergência tabela × sistema', d: 'Ver agentes, abrir Critérios ou marcar ciente.', un: 'itens', b: 'Revisar'},
   {k: 'completar', t: 'Completar cadastro na d_Pessoal', d: 'Sem TATE, matrícula repetida ou dado ausente. Abre a edição do agente.', un: 'agentes', b: 'Completar'},
   {k: 'cadastrar', t: 'Cadastrar agentes com serviço', d: 'Estão na base de serviço e fora da d_Pessoal.', un: 'agentes', b: 'Cadastrar'},
-  {k: 'tabelas',   t: 'Conferir Tabelas Base', d: 'Critérios, pesos, Faixas e Bônus.', un: 'itens', b: 'Conferir'},
+  {k: 'tabelas',   t: 'Conferir tabelas e planilhas do mês', d: 'Critérios, pesos, Faixas, Bônus e as planilhas de Negociação, Bônus do mês e Descontos.', un: 'itens', b: 'Conferir'},
   {k: 'aviso',     t: 'Só aviso: formato e grafia', d: 'Espaço sobrando, matrícula fora do padrão, grafia. Sem ação no painel.', un: 'avisos', b: 'Ver'}
 ];
 const ORD_N = {crit: 0, alert: 1, aten: 2};
@@ -2322,7 +2351,7 @@ function montarFila(soCache) {
     if (x.acao === 'decidir') G.decidir.push(it);
     else if (x.acao === 'div') G.div.push(it);
     else if (x.acao === 'cadastrar') G.cadastrar.push(it);
-    else if (x.acao === 'abrir') G.tabelas.push(it);
+    else if (x.acao === 'abrir' || x.acao === 'conferir') G.tabelas.push(it);
     else G.aviso.push(it);
   });
   ['MA', 'PI'].filter(uok).forEach(uf => {
@@ -2380,8 +2409,8 @@ function vGrupo(g) {
   const acoes = (it, i) => {
     const b = [];
     if (g.k === 'decidir') b.push(`<button class="btn btn-vd btn-sm" data-act="decidir" data-kind="${it.kind}" data-valor="${esc(it.valor)}" data-sn="s">Conta</button>`, `<button class="btn btn-s btn-sm" data-act="decidir" data-kind="${it.kind}" data-valor="${esc(it.valor)}" data-sn="n">Não conta</button>`);
-    if (g.k === 'div') b.push(`<button class="lnk" data-act="errAbrir" data-id="${it.id}">${E.aberto === it.id ? 'Fechar agentes' : 'Ver agentes'}</button>`, `<button class="lnk" data-act="errBloco" data-b="${it.bloco}">Abrir Critérios</button>`);
-    if (g.k === 'tabelas') b.push(`<button class="lnk" data-act="errBloco" data-b="${it.bloco || ''}" data-sub="${it.sub || 'cri'}">Abrir tabela</button>`);
+    if (g.k === 'div') b.push(...(it.id ? [`<button class="lnk" data-act="errAbrir" data-id="${it.id}">${E.aberto === it.id ? 'Fechar agentes' : 'Ver agentes'}</button>`] : []), `<button class="lnk" data-act="errBloco" data-b="${it.bloco}">Abrir Critérios</button>`);
+    if (g.k === 'tabelas' && it.acao !== 'conferir') b.push(`<button class="lnk" data-act="errBloco" data-b="${it.bloco || ''}" data-sub="${it.sub || 'cri'}">Abrir tabela</button>`);
     if (g.k === 'cadastrar') b.push(`<button class="lnk" data-act="errCad" data-i="${i}">Cadastrar</button>`);
     if ((g.k === 'completar' || (g.k === 'aviso' && it.r)) && podeEditarPes()) b.push(`<button class="lnk" data-act="pesEditar" data-uf="${it.uf}" data-id="${it.r.id}">Editar agente</button>`);
     if (g.k !== 'decidir' && it.nivel !== 'crit' && podeCiente()) b.push(ci(it) ? `<button class="lnk" data-act="cienteDesf" data-i="${i}">Desfazer ciente</button>` : `<button class="lnk" data-act="ciente" data-i="${i}">Ciente</button>`);
@@ -2467,6 +2496,11 @@ function divergencias(a) {                     // uma passada por estado+mês, g
     const o = ga.get(kr) || {tipo, origem, valor, causa, serv: 0, pl: 0, rc: 0}; o.serv += cnt; o.pl += pl; o.rc += rc; ga.set(kr, o);
     const g = porRegra.get(kr) || {uf: M.uf, tipo, origem, valor, causa, serv: 0, dif: 0, ags: new Set()}; g.serv += cnt; g.dif += dif; g.ags.add(tate); porRegra.set(kr, g);
   }
+  const NGd = negAnalise(M.uf, M.mes);                       // Negociação do mês
+  if (NGd) NGd.porTate.forEach((o, tate) => o.difs.forEach((x, k) => {
+    let ga = porAg.get(tate); if (!ga) porAg.set(tate, ga = new Map()); ga.set('NG|' + k, {...x});
+    const kr = 'NG|' + k, g = porRegra.get(kr) || {uf: M.uf, tipo: 'NG', origem: 'Retorno', valor: x.valor, causa: x.causa, serv: 0, dif: 0, ags: new Set()}; g.serv += x.serv; g.dif += x.rc - x.pl; g.ags.add(tate); porRegra.set(kr, g);
+  }));
   const ord = arr => arr.sort((x, y) => Math.abs(y.rc - y.pl) - Math.abs(x.rc - x.pl));
   const res = {porAg: new Map([...porAg].map(([t, m]) => [t, ord([...m.values()])])), regras: [...porRegra.values()].sort((x, y) => Math.abs(y.dif) - Math.abs(x.dif))};
   divMemo.set(M.uf, {key, res}); return res;
@@ -2494,6 +2528,362 @@ function vResumoRegras(aps) {
 }
 
 /* =====================================================================
+   DADOS DO MÊS — Negociação, Bônus do mês (CNL, Refat., Reclamação) e Descontos (22/12)
+   Guarda só o código/TATE do agente e as quantidades: sem instalação, conta, nota nem nomes.
+   Mês de referência perguntado em toda carga.
+   ===================================================================== */
+const MD_TIPOS = ['neg', 'bdados', 'desc'];
+const MD_NOME = {neg: 'Negociação', bdados: 'Bônus do mês (CNL, Refat., Reclamação)', desc: 'Descontos'};
+const MD_MAX_HIST = 12;
+Object.assign(TAB_NOME, MD_NOME);
+TIPOS_CARGA.push(['neg', 'Negociação (base do mês)'], ['bdados', 'Bônus do mês: CNL, Refat. e Reclamação'], ['desc', 'Descontos (base do mês)']);
+Object.assign(TIPO_NOME, Object.fromEntries(TIPOS_CARGA));
+Object.assign(TIPO_AJUDA, {
+  neg: 'Base de Negociação do mês (uma linha por nota NG). Pontos = serviços com SERV_VALIDO = s × peso NG da A2; somam na faixa e na produtividade. Liga pelo código do agente (NOV_CÓD) na d_Pessoal.',
+  bdados: 'Base do Bônus Cenira do mês, com as abas CNL_Qnt, Refat e Rec. CNL% = CNL (MEDIÇÃO + GESTÃO) ÷ total de leituras do agente no mês. Refaturamento conta pelo mês do refaturamento. Só PROCEDENTE conta.',
+  desc: 'Base de Descontos do mês (uma linha por agente, pela Matrícula TATE). Vale o Total_Desc da planilha; o painel confere a soma dos itens (teto de 100%). A planilha não tem mês: escolha na carga.'
+});
+const mdDe = (tab, mes) => (state[tab] || {})[mes] || null;
+const ymMes = v => { const m = S(v).trim().match(/^(\d{4})-?(\d{2})/); return m ? `${m[1]}-${m[2]}` : ''; };
+const numZ = v => { const n = toNum(v); return isNaN(n) ? 0 : n; };
+const codN = v => S(v).trim().toUpperCase();
+const somaMes = (ym, n) => { const [a, m] = ym.split('-').map(Number), d = new Date(a, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+
+let pcMemo = {v: -1, cod: null, tate: null};
+function pesMapas() {
+  if (pcMemo.v === verCalc && pcMemo.cod) return pcMemo;
+  const cod = new Map(), tate = new Map();
+  ['MA', 'PI'].forEach(uf => state.pessoal[uf].rows.forEach(r => { const c = codN(r.cod), t = S(r.tate).trim(); if (c && !cod.has(c)) cod.set(c, {uf, r}); if (t && !tate.has(t)) tate.set(t, {uf, r}); }));
+  pcMemo = {v: verCalc, cod, tate}; return pcMemo;
+}
+
+/* ---------- leitura de várias abas ---------- */
+async function lerAbas(file) {
+  const buf = await file.arrayBuffer(), nomes = await XLSX.read(buf, null, '?'), out = {};
+  for (const n of nomes) {
+    const k = NORM(n).replace(/\s+/g, '');
+    const alvo = /CNL/.test(k) ? 'cnl' : /REFAT/.test(k) ? 'refat' : /^REC/.test(k) ? 'rec' : null;
+    if (alvo && !out[alvo]) out[alvo] = await XLSX.read(buf, null, n);
+  }
+  return out;
+}
+const colsDe = (rows, obrig, modelo) => {
+  const hi = rows.findIndex(r => r && obrig.every(o => r.some(v => H(v) === o)));
+  if (hi < 0) throw new Error(`Não encontrei as colunas ${obrig.join(', ')}. Use o modelo de ${modelo}.`);
+  const hdr = rows[hi].map(H); return {hi, hdr, c: n => hdr.indexOf(n)};
+};
+const vazia = r => !r || !r.length || r.every(v => S(v).trim() === '');
+
+/* ---------- preparar (ler e resumir) ---------- */
+async function mdPreparar(tipo, file) {
+  const nome = file.name;
+  if (tipo === 'bdados') return prepBdados(await lerAbas(file), nome);
+  const rows = await XLSX.read(await file.arrayBuffer());
+  return tipo === 'neg' ? prepNeg(rows, nome) : prepDesc(rows, nome);
+}
+function prepDesc(rows, nomeArq) {
+  const {hi, hdr, c} = colsDe(rows, ['MATRICULA TATE', 'TOTAL_DESC'], 'Descontos');
+  const iT = c('MATRICULA TATE'), iE = c('ESTADO'), iTot = c('TOTAL_DESC'), iP = c('PONTOS');
+  const ini = iP >= 0 ? iP + 1 : iE >= 0 ? iE + 1 : iTot, itens = [];
+  for (let j = ini; j < iTot; j++) if (hdr[j]) itens.push([j, S(rows[hi][j]).trim()]);
+  const linhas = rows.slice(hi + 1).filter(r => !vazia(r) && S(r[iT]).trim())
+    .map(r => ({tate: S(r[iT]).trim(), est: iE >= 0 ? NORM(r[iE]) : '', it: itens.map(([j]) => numZ(r[j])), tot: numZ(r[iTot])}));
+  if (!linhas.length) throw new Error('Nenhum agente encontrado na planilha de Descontos.');
+  const dados = {itens: itens.map(x => x[1]), rows: linhas};
+  return {tipo: 'desc', nomeArq, mesArq: '', dados, resumo: resumoMD('desc', dados)};
+}
+function prepNeg(rows, nomeArq) {
+  const {hi, c} = colsDe(rows, ['NOV_COD', 'SERV_VALIDO', 'RETORNO DE CAMPO'], 'Negociação');
+  const iC = c('NOV_COD'), iV = c('SERV_VALIDO'), iR = c('RETORNO DE CAMPO'), iD = c('DATA DA EXECUCAO'), iT = c('TIPO DE NOTA');
+  const ag = {}, meses = {}; let n = 0, naoNG = 0;
+  rows.slice(hi + 1).forEach(r => {
+    if (vazia(r)) return;
+    if (iT >= 0 && S(r[iT]).trim() && NORM(r[iT]) !== 'NG') { naoNG++; return; }
+    const cod = codN(r[iC]) || '(VAZIO)', ym = iD >= 0 ? ymMes(r[iD]) : '', dia = ym ? (+S(r[iD]).trim().slice(8, 10) || 0) : 0;
+    if (ym) meses[ym] = (meses[ym] || 0) + 1;
+    const v = NORM(r[iV]), sv = v === 'S' ? 1 : v === 'N' ? 0 : 2, k = dia + '|' + S(r[iR]).trim() + '|' + sv;
+    const g = ag[cod] || (ag[cod] = {}); g[k] = (g[k] || 0) + 1; n++;
+  });
+  if (!n) throw new Error('Nenhum serviço de Negociação encontrado na planilha.');
+  const agC = Object.fromEntries(Object.entries(ag).map(([cod, g]) => [cod, Object.entries(g).map(([k, q]) => { const [dia, ret, sv] = k.split('|'); return [+dia, ret, +sv, q]; })]));
+  const mesArq = Object.entries(meses).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+  const dados = {ag: agC, linhas: n, naoNG, outrosMeses: n - (meses[mesArq] || 0)};
+  return {tipo: 'neg', nomeArq, mesArq, dados, resumo: resumoMD('neg', dados)};
+}
+function prepBdados(abas, nomeArq) {
+  if (!abas.cnl && !abas.refat && !abas.rec) throw new Error('Não encontrei as abas CNL_Qnt, Refat ou Rec. Use o modelo da base do Bônus.');
+  const D = {partes: {}, cnl: {}, refat: {}, rec: {}, antigos: 0, outrosGrupos: 0, improc: 0, linhas: 0}, meses = {cnl: {}, refat: {}, rec: {}};
+  const soma = (o, cod, q) => { o[cod] = (o[cod] || 0) + q; };
+  const conta = (p, ym) => { if (ym) meses[p][ym] = (meses[p][ym] || 0) + 1; };
+  if (abas.cnl) {
+    const {hi, c} = colsDe(abas.cnl, ['CONTAGEM'], 'Bônus (aba CNL_Qnt)'), iC = c('NOV_COD') >= 0 ? c('NOV_COD') : c('AGENTE'), iQ = c('CONTAGEM'), iG = c('GRUPOS_CNL'), iM = c('REFERENCIA');
+    abas.cnl.slice(hi + 1).forEach(r => { if (vazia(r)) return; const g = iG >= 0 ? NORM(r[iG]) : '';
+      if (g && !['MEDICAO', 'GESTAO'].includes(g)) { D.outrosGrupos++; return; }
+      soma(D.cnl, codN(r[iC]) || '(VAZIO)', numZ(r[iQ])); conta('cnl', ymMes(r[iM])); D.linhas++; });
+    D.partes.cnl = true;
+  }
+  if (abas.refat) {
+    const {hi, c} = colsDe(abas.refat, ['QTD_REFAT'], 'Bônus (aba Refat)'), iC = c('NOV_COD') >= 0 ? c('NOV_COD') : c('AGENTE'), iQ = c('QTD_REFAT'), iA = c('ANALISE'), iMR = c('MES_REFATURAMENTO'), iRf = c('MES_REFERENCIA');
+    abas.refat.slice(hi + 1).forEach(r => { if (vazia(r)) return;
+      if (iA >= 0 && S(r[iA]).trim() && NORM(r[iA]) !== 'PROCEDENTE') { D.improc++; return; }
+      const mr = ymMes(r[iMR]), rf = ymMes(r[iRf]);
+      if (mr && rf && rf < somaMes(mr, -12)) D.antigos++;
+      soma(D.refat, codN(r[iC]) || '(VAZIO)', numZ(r[iQ])); conta('refat', mr); D.linhas++; });
+    D.partes.refat = true;
+  }
+  if (abas.rec) {
+    const {hi, c} = colsDe(abas.rec, ['QNT_RECLAMACAO'], 'Bônus (aba Rec)'), iC = c('NOV_COD') >= 0 ? c('NOV_COD') : c('AGENTE'), iQ = c('QNT_RECLAMACAO'), iA = c('ANALISE'), iM = c('MES_REFERENCIA');
+    abas.rec.slice(hi + 1).forEach(r => { if (vazia(r)) return;
+      if (iA >= 0 && S(r[iA]).trim() && NORM(r[iA]) !== 'PROCEDENTE') { D.improc++; return; }
+      soma(D.rec, codN(r[iC]) || '(VAZIO)', numZ(r[iQ])); conta('rec', ymMes(r[iM])); D.linhas++; });
+    D.partes.rec = true;
+  }
+  const top = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+  const mp = {cnl: top(meses.cnl), refat: top(meses.refat), rec: top(meses.rec)}, ms = [...new Set(Object.values(mp).filter(Boolean))];
+  D.mesesPartes = mp;
+  return {tipo: 'bdados', nomeArq, mesArq: ms.length === 1 ? ms[0] : (mp.cnl || mp.refat || mp.rec), mesesDiferentes: ms.length > 1, dados: D, resumo: resumoMD('bdados', D)};
+}
+
+/* ---------- resumo e problemas (mesma regra na prévia e na fila) ---------- */
+function resumoMD(tipo, D) {
+  const {cod, tate} = pesMapas(), porUF = {MA: 0, PI: 0}, av = [];
+  if (tipo === 'desc') {
+    let fora = 0, ufDif = 0, totDif = 0;
+    D.rows.forEach(r => { const P = tate.get(r.tate); if (!P) { fora++; return; } porUF[P.uf]++; if (r.est && r.est !== P.uf) ufDif++;
+      if (Math.abs(Math.min(r.it.reduce((s, x) => s + x, 0), 1) - r.tot) > 1e-6) totDif++; });
+    if (fora) av.push(['alert', `${n0(fora)} TATE(s) não estão na d_Pessoal`]);
+    if (ufDif) av.push(['alert', `${n0(ufDif)} agente(s) com ESTADO diferente da d_Pessoal`]);
+    if (totDif) av.push(['alert', `${n0(totDif)} agente(s) com Total_Desc diferente da soma dos itens (teto de 100%)`]);
+    av.push(['info', 'A planilha não tem mês: escolha o mês de referência abaixo.']);
+    return {linhas: D.rows.length, agentes: D.rows.length, achados: D.rows.length - fora, fora, porUF, avisos: av,
+      extra: [['Com desconto', n0(D.rows.filter(r => r.tot > 0).length)], ['Itens', D.itens.join(', ')]]};
+  }
+  const cods = tipo === 'neg' ? Object.keys(D.ag) : [...new Set([...Object.keys(D.cnl), ...Object.keys(D.refat), ...Object.keys(D.rec)])];
+  let fora = 0; cods.forEach(c => { const P = cod.get(c); if (!P) fora++; else porUF[P.uf]++; });
+  if (fora) av.push(['alert', `${n0(fora)} código(s) de agente não estão na d_Pessoal`]);
+  if (tipo === 'neg') {
+    let val = 0, sv2 = 0; Object.values(D.ag).forEach(l => l.forEach(([, , sv, q]) => { if (sv === 1) val += q; if (sv === 2) sv2 += q; }));
+    if (D.naoNG) av.push(['aten', `${n0(D.naoNG)} linha(s) que não são NG foram ignoradas`]);
+    if (D.outrosMeses) av.push(['aten', `${n0(D.outrosMeses)} serviço(s) com data fora do mês principal do arquivo`]);
+    if (sv2) av.push(['aten', `${n0(sv2)} serviço(s) com SERV_VALIDO diferente de s/n`]);
+    return {linhas: D.linhas, agentes: cods.length, achados: cods.length - fora, fora, porUF, avisos: av, extra: [['Serviços válidos (s)', n0(val)]]};
+  }
+  const tot = o => Object.values(o).reduce((s, x) => s + x, 0);
+  if (D.antigos) av.push(['aten', `${n0(D.antigos)} refaturamento(s) com mês de referência mais de 12 meses antes (contam pelo mês do refaturamento)`]);
+  if (D.improc) av.push(['aten', `${n0(D.improc)} linha(s) não PROCEDENTE: não contam`]);
+  if (D.outrosGrupos) av.push(['aten', `${n0(D.outrosGrupos)} linha(s) de CNL fora de MEDIÇÃO e GESTÃO: não contam`]);
+  ['cnl', 'refat', 'rec'].forEach(p => { if (!D.partes[p]) av.push(['info', `Aba ${{cnl: 'CNL_Qnt', refat: 'Refat', rec: 'Rec'}[p]} não veio: esse critério fica "aguardando dados"`]); });
+  return {linhas: D.linhas, agentes: cods.length, achados: cods.length - fora, fora, porUF, avisos: av,
+    extra: [['CNL', D.partes.cnl ? n0(tot(D.cnl)) : '—'], ['Refaturamentos', D.partes.refat ? n0(tot(D.refat)) : '—'], ['Reclamações', D.partes.rec ? n0(tot(D.rec)) : '—']]};
+}
+
+/* ---------- Negociação: pontos oficiais e recálculo por estado/mês ---------- */
+const negMemo = new Map();
+function negAnalise(uf, mes) {
+  const D = mdDe('neg', mes); if (!D) return null;
+  const key = `${uf}|${mes}|${verCalc}`, hit = negMemo.get(uf); if (hit && hit.key === key) return hit.res;
+  const R = mapasRegras(uf), a1 = R.A1.get('NG'), raw = R.A2.get('NG'), peso = isNum(raw) ? toNum(raw) : null, {cod} = pesMapas();
+  const porTate = new Map(), pend = new Map(), div = new Map(), semTate = []; let sv2 = 0;
+  for (const [c, lst] of Object.entries(D.ag)) {
+    const P = cod.get(c); if (!P || P.uf !== uf) continue;
+    const tate = S(P.r.tate).trim(); if (!tate) { semTate.push(c); continue; }
+    const o = porTate.get(tate) || {pts: 0, serv: 0, rc: 0, pend: 0, dias: new Float64Array(32), difs: new Map()}; porTate.set(tate, o);
+    for (const [dia, ret, sv, q] of lst) {
+      let v; if (a1 === undefined) v = 2; else if (a1 !== 'S') v = 0; else { const rr = R.B11.get(NORM(ret)); v = rr === undefined ? 2 : rr === 'S' ? 1 : 0; }
+      const pl = sv === 1 && peso !== null ? q * peso : 0, rc = v === 1 && peso !== null ? q * peso : 0;
+      if (sv === 1) { o.pts += pl; o.serv += q; if (dia > 0 && dia < 32) o.dias[dia] += pl; }
+      if (sv === 2) sv2 += q;
+      o.rc += rc;
+      const valor = ret || '(sem retorno)';
+      if (v === 2) { o.pend += q; const g = pend.get(valor) || {valor: ret, serv: 0, ags: new Set()}; g.serv += q; g.ags.add(tate); pend.set(valor, g); }
+      else if (sv !== 2 && v !== sv) { const k = valor + '|' + v; const g = div.get(k) || {valor, v, sv, serv: 0, ags: new Set()}; g.serv += q; g.ags.add(tate); div.set(k, g); }
+      if (Math.abs(rc - pl) > 0.005) {
+        const causa = v === 2 ? 'fora' : v === 0 && sv === 1 ? 'tn' : v === 1 && sv !== 1 ? 'ts' : peso === null ? 'sempeso' : 'peso';
+        const kd = valor + '|' + causa, x = o.difs.get(kd) || {tipo: 'NG', origem: 'Retorno', valor, causa, serv: 0, pl: 0, rc: 0}; x.serv += q; x.pl += pl; x.rc += rc; o.difs.set(kd, x);
+      }
+    }
+  }
+  const res = {porTate, pend, div, peso, semTate, sv2};
+  negMemo.set(uf, {key, res}); return res;
+}
+
+/* ---------- valores usados no cálculo do agente ---------- */
+function dadosBonus(uf, mes, tate, A, p) {        // CNL% = CNL (MEDIÇÃO + GESTÃO) ÷ total de leituras do agente no mês (sem distinção de validade)
+  const D = mdDe('bdados', mes); if (!D) return null;
+  const c = p ? codN(p.cod) : '', P = D.partes || {}, q = o => c ? (o[c] || 0) : 0, leit = A ? A.leit || 0 : 0;
+  return {cnl: P.cnl ? q(D.cnl) : null, leit, cnlPct: P.cnl && leit > 0 ? q(D.cnl) / leit : null, refat: P.refat ? q(D.refat) : null, rec: P.rec ? q(D.rec) : null};
+}
+let dmMemo = {k: '', m: null};
+function dadosDesconto(uf, mes, tate) {           // vale o Total_Desc da planilha; quem não está na planilha do mês tem 0%
+  const D = mdDe('desc', mes); if (!D) return null;
+  const k = mes + '|' + verCalc; if (dmMemo.k !== k) dmMemo = {k, m: new Map(D.rows.map(r => [r.tate, r]))};
+  const r = dmMemo.m.get(S(tate).trim()); return {pct: r ? r.tot : 0, itens: r ? r.it : null, nomes: D.itens};
+}
+
+/* ---------- alertas para a fila de correção ---------- */
+function mdColetar(mes, add) {
+  if (!mes) return;
+  const {cod, tate} = pesMapas(), mesDif = (t, D) => { if (D.mesArq && D.mesArq !== mes) add({nivel: 'aten', origem: MD_NOME[t], uf: '', msg: `${MD_NOME[t]} carregada como ${mesNome(mes)}; o arquivo indica ${mesNome(D.mesArq)}`, afeta: '', acao: ''}); };
+  const N = mdDe('neg', mes);
+  if (N) {
+    mesDif('neg', N);
+    Object.entries(N.ag).forEach(([c, l]) => { if (!cod.has(c)) add({nivel: 'alert', origem: 'Negociação', uf: '', msg: c === '(VAZIO)' ? 'Negociação: serviços sem código do agente' : `Código ${c} (Negociação) não está na d_Pessoal`, afeta: l.reduce((s, x) => s + x[3], 0), un: 'serviços', acao: c === '(VAZIO)' ? 'conferir' : 'cadastrar', pessoa: {cod: c}}); });
+    ['MA', 'PI'].forEach(uf => {
+      const A = negAnalise(uf, mes); if (!A || !A.porTate.size && !A.semTate.length) return;
+      if (A.peso === null) add({nivel: 'alert', origem: 'Negociação', uf, msg: `NG sem peso na A2 (${uf}): pontos da Negociação ficam zerados`, afeta: '', acao: 'abrir', bloco: 'A2', sub: 'cri'});
+      A.semTate.forEach(c => add({nivel: 'alert', origem: 'Negociação', uf, msg: `Código ${c} está na d_Pessoal sem Matrícula TATE: a Negociação dele não entra`, afeta: '', acao: 'conferir'}));
+      A.pend.forEach(g => add({nivel: 'crit', origem: 'Negociação', uf, msg: `Retorno "${g.valor || '(sem retorno)'}" fora da tabela (NG) · ${mesNome(mes)}`, afeta: g.serv, un: 'serviços', acao: 'decidir', kind: 'Retorno', valor: g.valor}));
+      A.div.forEach(g => add({nivel: 'alert', origem: 'Negociação', uf, msg: `NG · Retorno "${g.valor}": tabela ${g.v ? 's' : 'n'} × sistema ${g.sv ? 's' : 'n'} · ${mesNome(mes)}`, afeta: g.serv, un: 'serviços', acao: 'div', bloco: 'B11'}));
+      if (A.sv2) add({nivel: 'aten', origem: 'Negociação', uf, msg: 'Negociação: SERV_VALIDO diferente de s/n', afeta: A.sv2, un: 'serviços', acao: ''});
+    });
+  }
+  const B = mdDe('bdados', mes);
+  if (B) {
+    mesDif('bdados', B);
+    const cs = {}; ['cnl', 'refat', 'rec'].forEach(p => Object.keys(B[p] || {}).forEach(c => { if (!cod.has(c)) cs[c] = (cs[c] || 0) + 1; }));
+    Object.keys(cs).forEach(c => add({nivel: 'alert', origem: 'Bônus do mês', uf: '', msg: c === '(VAZIO)' ? 'Bônus do mês: linhas sem código do agente' : `Código ${c} (Bônus do mês) não está na d_Pessoal`, afeta: '', acao: c === '(VAZIO)' ? 'conferir' : 'cadastrar', pessoa: {cod: c}}));
+    if (B.antigos) add({nivel: 'aten', origem: 'Bônus do mês', uf: '', msg: 'Refaturamento com mês de referência antigo (mais de 12 meses); conta pelo mês do refaturamento', afeta: B.antigos, un: 'linhas', acao: ''});
+    if (B.outrosGrupos) add({nivel: 'aten', origem: 'Bônus do mês', uf: '', msg: 'CNL fora de MEDIÇÃO e GESTÃO: não conta', afeta: B.outrosGrupos, un: 'linhas', acao: ''});
+    if (B.improc) add({nivel: 'aten', origem: 'Bônus do mês', uf: '', msg: 'Refaturamento/Reclamação não PROCEDENTE: não conta', afeta: B.improc, un: 'linhas', acao: ''});
+  }
+  const Dd = mdDe('desc', mes);
+  if (Dd) Dd.rows.forEach(r => {
+    const P = tate.get(r.tate), soma = Math.min(r.it.reduce((s, x) => s + x, 0), 1);
+    if (!P) { add({nivel: 'alert', origem: 'Descontos', uf: r.est || '', msg: `TATE ${r.tate} (Descontos) não está na d_Pessoal`, afeta: '', acao: 'cadastrar', pessoa: {tate: r.tate}}); return; }
+    if (r.est && r.est !== P.uf) add({nivel: 'alert', origem: 'Descontos', uf: P.uf, msg: `TATE ${r.tate}: ESTADO ${r.est} na planilha de Descontos e ${P.uf} na d_Pessoal`, afeta: '', acao: 'conferir'});
+    if (Math.abs(soma - r.tot) > 1e-6) add({nivel: 'alert', origem: 'Descontos', uf: P.uf, msg: `TATE ${r.tate}: Total_Desc ${pct(r.tot)} diferente da soma dos itens ${pct(soma)} (vale o da planilha)`, afeta: '', acao: 'conferir'});
+  });
+}
+const mdIssuesMes = (t, mes) => { const out = []; const add = o => { if ((t === 'neg' && o.origem === 'Negociação') || (t === 'bdados' && o.origem === 'Bônus do mês') || (t === 'desc' && o.origem === 'Descontos')) out.push(o); }; mdColetar(mes, add); return out; };
+
+/* ---------- prévia (passo 2) ---------- */
+function previaMD(p) {
+  const r = p.resumo, card = (l, v, cls) => `<div class="card ${cls || ''}"><div class="cl">${l}</div><div class="cv">${v}</div></div>`;
+  modal(`<h3>Carregar ${MD_NOME[p.tipo]} · prévia</h3><p class="hint">${esc(p.nomeArq)}</p>
+    <div class="cards" style="margin-top:10px">${card(p.tipo === 'neg' ? 'Serviços' : 'Linhas', n0(r.linhas))}${card('Agentes', n0(r.agentes))}${card('Na d_Pessoal', `${n0(r.achados)} <span class="hint">MA ${n0(r.porUF.MA)} · PI ${n0(r.porUF.PI)}</span>`, 'vd')}${card('Fora da d_Pessoal', n0(r.fora), r.fora ? 'am' : '')}</div>
+    <div class="tbox" style="margin-top:8px"><table><tbody>${r.extra.map(([l, v]) => `<tr><td>${l}</td><td class="num">${esc(v)}</td></tr>`).join('')}</tbody></table></div>
+    ${r.avisos.map(([n, m]) => `<div class="alerta ${n === 'alert' ? 'al-warn' : n === 'aten' ? 'al-info' : 'al-info'}" style="margin-top:6px"><span>${n === 'alert' ? '⚠ ALERTA' : n === 'aten' ? 'ATENÇÃO' : 'ℹ'}</span><span>${esc(m)}</span></div>`).join('')}
+    <p class="hint" style="margin-top:8px">Fica guardado só o código/TATE do agente e as quantidades. Instalação, conta contrato, nota e nomes não são gravados. Nada é corrigido: o que estiver diferente vira alerta.</p>
+    <div class="btn-row"></div>`);
+}
+
+/* ---------- mês de referência em toda carga ---------- */
+function mesesOpcoes(extra) {
+  const hoje0 = new Date(), base = `${hoje0.getFullYear()}-${String(hoje0.getMonth() + 1).padStart(2, '0')}`, ms = new Set(extra.filter(Boolean));
+  for (let i = -18; i <= 1; i++) ms.add(somaMes(base, i));
+  return [...ms].sort().reverse();
+}
+function blocoMes(W) {
+  const p = W.p, t = W.tipo, sel = (def, vazio) => `<select id="wizMes" data-act-change="wizMes">${vazio ? '<option value="">Escolha o mês…</option>' : ''}${mesesOpcoes([def]).map(m => `<option value="${m}" ${m === def ? 'selected' : ''}>${mesNome(m)}</option>`).join('')}</select>`;
+  if (p.tipo === 'serv') {
+    W.mesDet = p.res.map(x => x.M.mes);
+    return `<div class="gbox mes-box"><label class="fld">Mês de referência${sel(W.mesDet[0])}</label><p class="hint">O arquivo tem serviços de ${W.mesDet.map(mesNome).join(', ')}. O mês precisa ser o das datas.</p><div id="wizMesAviso"></div></div>`;
+  }
+  if (MD_TIPOS.includes(p.tipo)) {
+    return `<div class="gbox mes-box"><label class="fld">Mês de referência ${p.mesArq ? '' : '*'}${sel(p.mesArq, !p.mesArq)}</label>
+      <p class="hint">${p.mesArq ? `O arquivo indica ${mesNome(p.mesArq)}.${p.mesesDiferentes ? ' <b>As abas têm meses diferentes</b> (' + Object.entries(p.dados.mesesPartes).filter(x => x[1]).map(([k, m]) => k.toUpperCase() + ' ' + mesNome(m)).join(', ') + ').' : ''}` : 'A planilha não informa o mês: escolha o mês de referência.'}</p><div id="wizMesAviso"></div></div>`;
+  }
+  const mesPadrao = ((state.servIndex || []).map(x => x.mes).sort().reverse()[0]) || mesesOpcoes([])[1];
+  return `<div class="gbox mes-box"><label class="fld">Vale a partir de${sel(mesPadrao)}</label><p class="hint">Fica registrado no histórico. O cálculo usa sempre a versão atual da tabela.</p></div>`;
+}
+function mesAviso() {
+  const W = ui.wiz, el = $('#wizMesAviso'), s = $('#wizMes'); if (!W || !el || !s) return;
+  const m = s.value, p = W.p;
+  if (p.tipo === 'serv') el.innerHTML = m && !W.mesDet.includes(m) ? `<div class="alerta al-crit"><span>CRÍTICO</span><span>As datas do arquivo são de ${W.mesDet.map(mesNome).join(', ')}. Escolha esse mês ou carregue o arquivo certo.</span></div>` : '';
+  else if (MD_TIPOS.includes(p.tipo)) el.innerHTML = m && p.mesArq && m !== p.mesArq
+    ? `<div class="alerta al-warn"><span>⚠ ALERTA</span><span>O arquivo indica ${mesNome(p.mesArq)} e você escolheu ${mesNome(m)}.</span></div><label class="row" style="gap:6px;margin-top:6px"><input type="checkbox" id="wizMesOk"> Conferi: gravar como ${mesNome(m)}</label>` : '';
+}
+function lerMesWiz(W) {
+  const s = $('#wizMes'); if (!s) return true;
+  const m = s.value, p = W.p;
+  if (!m) { toast('Escolha o mês de referência.', true); return false; }
+  if (p.tipo === 'serv' && !W.mesDet.includes(m)) { toast(`As datas do arquivo são de ${W.mesDet.map(mesNome).join(', ')}. Escolha esse mês ou carregue o arquivo certo.`, true); mesAviso(); return false; }
+  if (MD_TIPOS.includes(p.tipo) && p.mesArq && m !== p.mesArq && !($('#wizMesOk') && $('#wizMesOk').checked)) { toast('O mês escolhido é diferente do mês do arquivo. Marque "Conferi" para continuar.', true); mesAviso(); return false; }
+  W.mes = m; W.mesDif = MD_TIPOS.includes(p.tipo) && !!p.mesArq && m !== p.mesArq; return true;
+}
+function mdItens(p, mes) {
+  const ant = mdDe(p.tipo, mes), temServ = (state.servIndex || []).some(x => x.mes === mes), it = [];
+  it.push(ant ? `Substitui <b>${MD_NOME[p.tipo]}</b> de <b>${mesNome(mes)}</b> (carregada em ${esc(ant.quando)}). A versão atual fica guardada para <b>Desfazer</b>.` : `Inclui <b>${MD_NOME[p.tipo]}</b> de <b>${mesNome(mes)}</b> (${n0(p.resumo.agentes)} agentes).`);
+  if (p.tipo === 'neg') it.push('Os pontos da Negociação (válidos × peso NG) somam na faixa, na produtividade e na projeção de cada agente.');
+  if (p.tipo === 'desc') it.push('O Valor Desconto do Painel Principal passa a usar esta planilha (só sobre a produtividade).');
+  if (p.tipo === 'bdados') it.push('O Bônus Cenira dos Leituristas passa a ser avaliado com estes dados (D1 CNL, D2 Refaturamento, D3 Reclamação).');
+  if (ui.wiz && ui.wiz.mesDif) it.push(`<span style="color:#854F0B">Mês diferente do arquivo (${mesNome(p.mesArq)}): fica registrado como ATENÇÃO.</span>`);
+  it.push(temServ ? (temNuvem() ? 'Os resultados do mês são republicados para gestores e visualizadores.' : 'Os valores do mês são recalculados.') : `Ainda não há base de serviço de ${mesNome(mes)}: os valores aparecem quando ela for carregada.`);
+  it.push('Só o código/TATE do agente e as quantidades são gravados.');
+  return it;
+}
+
+/* ---------- gravar, desfazer, excluir ---------- */
+async function mdRepublicar(mes) {
+  if (!temNuvem()) return;
+  for (const uf of ['MA', 'PI']) if ((state.servIndex || []).some(x => x.uf === uf && x.mes === mes)) { try { await getServ(uf, mes); await publicar(uf, mes, true); } catch (e) { console.error(e); } }
+}
+async function mdPodar(t) {
+  const meses = Object.keys(state[t] || {}).sort().reverse(), sai = meses.slice(SERV_MESES);
+  sai.forEach(m => delete state[t][m]);
+  const H = state.hist || [], fora = H.filter(x => x.tab === t && (sai.includes(x.mes) || false));
+  const sobra = H.filter(x => x.tab === t && !fora.includes(x)).slice(MD_MAX_HIST);
+  for (const x of [...fora, ...sobra]) await DB.del(verKey(x.id));
+  const ids = new Set([...fora, ...sobra].map(x => x.id)); state.hist = H.filter(x => !ids.has(x.id));
+}
+async function mdConfirmar(p, mes) {
+  state[p.tipo] = state[p.tipo] || {}; state.hist = state.hist || [];
+  const ant = state[p.tipo][mes] || null;
+  const h = {id: uid(), tab: p.tipo, mes, origem: 'carga', arquivo: p.nomeArq, quando: hoje(), por: quemSou(), linhas: p.resumo.linhas, agentes: p.resumo.agentes, mesArq: p.mesArq || '', sit: 'Ativa', anterior: !!ant};
+  if (ant) await DB.set(verKey(h.id), ant);
+  state.hist.forEach(x => { if (x.tab === p.tipo && x.mes === mes && x.sit === 'Ativa') x.sit = 'Substituída'; });
+  state.hist.unshift(h);
+  state[p.tipo][mes] = {arquivo: p.nomeArq, quando: h.quando, por: h.por, mesArq: p.mesArq || '', ...p.dados};
+  await mdPodar(p.tipo); verCalc++; salvar();
+  if (temAuditoria()) auditar('carregou ' + MD_NOME[p.tipo], {mes, linhas: h.linhas, agentes: h.agentes, mes_do_arquivo: p.mesArq || null});
+  await mdRepublicar(mes); render();
+  return h;
+}
+async function mdDesfazer(id) {
+  const H = state.hist || [], h = H.find(x => x.id === id);
+  if (!h || !MD_TIPOS.includes(h.tab) || h.sit !== 'Ativa') { toast('Esta ação não pode mais ser desfeita.', true); return; }
+  if (!confirm(`Desfazer ${h.origem === 'exclusao' ? 'a exclusão' : 'a carga'} de ${MD_NOME[h.tab]} de ${mesNome(h.mes)}?\n${h.anterior ? 'Volta a versão anterior.' : 'Não há versão anterior: o mês fica sem esta base.'}`)) return;
+  loading(true, 'Desfazendo…');
+  try {
+    const prev = h.anterior ? await DB.get(verKey(h.id)) : null;
+    if (h.anterior && !prev) { toast('A versão anterior não está mais guardada.', true); return; }
+    state[h.tab] = state[h.tab] || {};
+    if (prev) state[h.tab][h.mes] = prev; else delete state[h.tab][h.mes];
+    await DB.del(verKey(h.id)); h.sit = 'Desfeita';
+    const velho = H.find(x => x.tab === h.tab && x.mes === h.mes && x.sit === 'Substituída' && x.id !== h.id); if (velho) velho.sit = 'Ativa';
+    verCalc++;
+    if (temAuditoria()) auditar('desfez ' + MD_NOME[h.tab], {mes: h.mes});
+    fechar(); salvar(); await mdRepublicar(h.mes); render(); toast('Desfeito');
+  } catch (e) { toast('Não foi possível desfazer: ' + e.message, true); }
+  finally { loading(false); }
+}
+function mdExcluirModal(t, mes) {
+  const D = mdDe(t, mes); if (!D) return;
+  modal(`<div class="risco"><h3>⚠ Excluir ${MD_NOME[t]} · ${mesNome(mes)}</h3><ul>
+      <li>${t === 'neg' ? 'Os pontos da Negociação saem da faixa e da produtividade dos agentes.' : t === 'desc' ? 'O desconto do mês volta para "aguardando planilha".' : 'O Bônus Cenira do mês volta para "aguardando dados".'}</li>
+      <li>Volta pelo <b>Desfazer</b> (a versão excluída fica guardada).</li><li>A auditoria registra quem excluiu e quando.</li></ul></div>
+    <label class="fld" style="margin-top:10px">Digite <b>EXCLUIR</b><input id="confExcluir" autocomplete="off"></label>
+    <div class="btn-row"><button class="btn btn-s" data-act="fechar">Cancelar</button><button class="btn btn-perigo" data-act="excluirConfirmar" data-chave="${t}" data-mes="${mes}">Excluir definitivamente</button></div>`);
+  setTimeout(() => { const i = $('#confExcluir'); if (i) i.focus(); }, 50);
+}
+async function mdExcluir(t, mes) {
+  const D = mdDe(t, mes); if (!D) return;
+  state.hist = state.hist || [];
+  const h = {id: uid(), tab: t, mes, origem: 'exclusao', arquivo: D.arquivo, quando: hoje(), por: quemSou(), sit: 'Ativa', anterior: true};
+  await DB.set(verKey(h.id), D);
+  state.hist.forEach(x => { if (x.tab === t && x.mes === mes && x.sit === 'Ativa') x.sit = 'Substituída'; });
+  state.hist.unshift(h); delete state[t][mes]; verCalc++;
+  if (temAuditoria()) auditar('excluiu ' + MD_NOME[t], {mes});
+  fechar(); salvar(); await mdRepublicar(mes); render(); toast('Excluído. Use Desfazer para voltar.');
+}
+function mdFonte(t, nome, mes) {
+  const D = mdDe(t, mes), h = (state.hist || []).find(x => x.tab === t && x.mes === mes && x.sit === 'Ativa');
+  if (!D) return {chave: t, nome, st: 'falta', info: h && h.origem === 'exclusao' ? 'Excluída · ' + dataCurta(h.quando) : mesNome(mes), tipo: t, md: true, mes, h};
+  const crit = mdIssuesMes(t, mes).filter(i => i.nivel === 'crit').length;
+  return {chave: t, nome, st: crit ? 'pend' : 'ok', crit, info: `${mesNome(mes)} · ${dataCurta(D.quando)}`, tipo: t, md: true, mes, h};
+}
+
+/* =====================================================================
    VERSÃO PUBLICADA — login, perfis e dados no Supabase
    (modelo do Painel de Faturamento Vs2)
    ===================================================================== */
@@ -2503,9 +2893,9 @@ let EU = null;                                                    // perfil de q
 const podeEditar = () => !!EU && (EU.papel === 'admin' || EU.papel === 'operador');
 const ehAdmin = () => !!EU && EU.papel === 'admin';
 const PAPEL_NOME = {admin: 'Admin', operador: 'Operador', gestor: 'Gestor regional', visualizador: 'Visualizador'};
-const CHAVES = ['criterios', 'faixas', 'bonus', 'pessoal_MA', 'pessoal_PI', 'servIndex', 'dias', 'hist', 'limpezas', 'cientes'];
-const NOME_CHAVE = {criterios: 'Critérios e Pesos', faixas: 'Faixas e Fator', bonus: 'Bônus Cenira', pessoal_MA: 'd_Pessoal MA', pessoal_PI: 'd_Pessoal PI', servIndex: 'índice das bases de serviço', dias: 'dias trabalhados', hist: 'histórico de cargas', limpezas: 'registro de limpezas', cientes: 'itens marcados como ciente'};
-const CHAVES_RESULTADO = ['criterios', 'faixas', 'bonus', 'pessoal_MA', 'pessoal_PI', 'dias'];
+const CHAVES = ['criterios', 'faixas', 'bonus', 'pessoal_MA', 'pessoal_PI', 'servIndex', 'dias', 'hist', 'limpezas', 'cientes', 'neg', 'bdados', 'desc'];
+const NOME_CHAVE = {criterios: 'Critérios e Pesos', faixas: 'Faixas e Fator', bonus: 'Bônus Cenira', pessoal_MA: 'd_Pessoal MA', pessoal_PI: 'd_Pessoal PI', servIndex: 'índice das bases de serviço', dias: 'dias trabalhados', hist: 'histórico de cargas', limpezas: 'registro de limpezas', cientes: 'itens marcados como ciente', neg: 'Negociação do mês', bdados: 'Bônus do mês', desc: 'Descontos do mês'};
+const CHAVES_RESULTADO = ['criterios', 'faixas', 'bonus', 'pessoal_MA', 'pessoal_PI', 'dias', 'neg', 'bdados', 'desc'];
 const lerChave = k => k === 'pessoal_MA' ? state.pessoal.MA : k === 'pessoal_PI' ? state.pessoal.PI : state[k];
 const nuvem = {ver: {}, str: {}, quando: {}};
 const BUCKET = 'bases-servico';
@@ -2878,6 +3268,7 @@ document.addEventListener('click', async e => {
     case 'cienteDesf': { const it = (ui.errLista || [])[+b.dataset.i]; if (it) marcarCiente([it], true); break; }
     case 'cienteDesfK': if (podeCiente() && state.cientes && state.cientes[b.dataset.k]) { delete state.cientes[b.dataset.k]; if (temAuditoria()) auditar('desfez ciente', {itens: 1}); salvar(); render(); toast('Ciente desfeito.'); } break;
     case 'filaExtrair': filaExtrair(); break;
+    case 'mdDesfazer': mdDesfazer(b.dataset.id); break;
     case 'filaIr': fechar(); ui.err.mes = ui.pp.mes || ui.err.mes; ui.err.nivel = ''; ui.err.grupo = b.dataset.g; ui.err.sel = new Set(); ui.err.verCiente = false; ui.err.aberto = null; ui.view = 'erros'; ui.sel = null; render(); break;
     case 'errF': ui.err[b.dataset.f] = b.dataset.v; ui.err.sel = new Set(); render(); break;
     case 'errAbrir': ui.err.aberto = ui.err.aberto === b.dataset.id ? null : b.dataset.id; render(); break;
@@ -2962,6 +3353,7 @@ document.addEventListener('change', async e => {
     (r.hist = r.hist || []).push({data: hoje(), de: S(r.status), para: t.value, origem: 'manual'}); r.status = t.value; marcarEdicao('pes' + d.uf); salvar(); render(); return;
   }
   if (d.actChange === 'errMes') { ui.err.mes = t.value; ui.err.aberto = null; ui.err.sel = new Set(); render(); return; }
+  if (d.actChange === 'wizMes') { mesAviso(); return; }
   if (d.actChange === 'filaSel') { const i = +d.i; if (t.checked) ui.err.sel.add(i); else ui.err.sel.delete(i); render(); return; }
   if (d.actChange === 'pp') { ui.pp[d.f] = t.value; ui.pp.pg = 0; render(); return; }
   if (d.actChange === 'dias' && podeEditar()) { const v = String(t.value).trim(); if (v === '') delete state.dias[d.k]; else { const n = toNum(v); if (isNaN(n) || n <= 0 || n > DIAS_MES) { toast('Informe os dias trabalhados, de 0 a 21,5 (ex.: 10,75).', true); render(); return; } state.dias[d.k] = n; } salvar(); render(); return; }
