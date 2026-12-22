@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-E3a9JlDxvk7qCtlGF02vtkMZLna3OQmIkSoTZ5D6GAk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-mg57EgoTH2oRrEAcay2OVQW2oxB+iHNKxUkAo/nehxA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>Campanha Operacional e Administrativa - CENEGED MA/PI</title>
@@ -167,6 +167,14 @@ select:focus,input:focus{outline:none;border-color:var(--vm)}
 .btn-perigo{background:#A32D2D;color:#fff;border:none}
 .fc-x{display:block;margin-top:6px;color:#A32D2D;font-size:12px}
 .lnk.perigo-l{color:#A32D2D}
+.fmets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.fm{background:var(--br);border:1px solid var(--bd);border-radius:var(--r2);padding:10px 12px;text-align:left;font-family:inherit}
+button.fm{cursor:pointer}button.fm:hover,.fm.sel{border-color:var(--pt)}
+.fm-l{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--tx2)}.fm-n{font-size:22px;font-weight:600;margin:2px 0}.fm-s{font-size:12px;color:var(--tx2)}
+.fila{background:var(--br);border:1px solid var(--bd);border-radius:var(--r2);margin:10px 0}
+.fl-l{display:grid;grid-template-columns:90px minmax(0,1fr) 120px 110px;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--bd)}
+.fl-l:last-child{border-bottom:none}.fl-av{background:var(--bg)}.fl-t{font-weight:600;font-size:13px}.fl-n{font-size:15px;font-weight:600}
+.fl-l .pill{text-align:center}.tbox tr.r-ci td{opacity:.6}
 .col-acao{position:sticky;right:0;background:var(--br);box-shadow:-6px 0 8px -6px rgba(0,0,0,.18);text-align:center;width:40px}
 .zona-admin{border:1px solid #E8B4B4;background:#FFF8F8}
 .btn-perigo:hover{background:#791F1F}
@@ -536,7 +544,7 @@ const ui = {view: 'painel', sub: 'pesMA', bloco: 'A1', uf: 'MA', sel: null,
 function miniPainel(iss, resumo, chave) {
   const lista = ui.sel && ui.sel.k === chave ? iss.filter(i => i.nivel === ui.sel.n) : null;
   const card = (n, rot, desc) => `<button class="pc ${n}${ui.sel && ui.sel.k === chave && ui.sel.n === n ? ' sel' : ''}" data-act="selPend" data-k="${chave}" data-n="${n}"><div class="t">${rot}</div><div class="n">${conta(iss, n)}</div><div class="d">${desc}</div></button>`;
-  let html = `<div class="pend">${card('crit', 'CRÍTICO', 'Duplicados ou fora de ordem')}${card('alert', 'ALERTA', 'Dados ausentes ou inválidos')}${card('aten', 'ATENÇÃO', 'Formato ou grafia diferente')}${resumo}</div><p class="hint" style="margin:-2px 0 10px"><button class="lnk" data-view="erros">Ver todas as pendências em Erros e alertas</button></p>`;
+  let html = `<div class="pend">${card('crit', 'CRÍTICO', 'Duplicados ou fora de ordem')}${card('alert', 'ALERTA', 'Dados ausentes ou inválidos')}${card('aten', 'ATENÇÃO', 'Formato ou grafia diferente')}${resumo}</div><p class="hint" style="margin:-2px 0 10px"><button class="lnk" data-view="erros">${(n => n ? `Ações pendentes: ${n0(n)} · abrir a fila em Erros e alertas` : 'Nenhuma ação pendente · ver Erros e alertas')(contaAcoes())}</button></p>`;
   if (lista) {
     const lim = lista.slice(0, 300);
     html += `<div class="lista">${lista.length ? `<div class="tbox"><table><thead><tr><th>Pendência</th>${lim[0].r ? '<th>Mat. TATE</th><th>Mat. CNG</th><th>Nome</th><th>Status</th>' : ''}</tr></thead><tbody>${lim.map(i => `<tr><td class="wrap">${esc(i.msg)}</td>${i.r ? `<td>${esc(i.r.tate)}</td><td>${esc(i.r.cng)}</td><td>${esc(i.r.nome)}</td><td>${esc(i.r.status)}</td>` : ''}</tr>`).join('')}</tbody></table></div>${lista.length > 300 ? `<p class="hint">Mostrando 300 de ${lista.length}.</p>` : ''}` : '<div class="alerta al-ok">Nenhuma pendência neste nível.</div>'}</div>`;
@@ -684,7 +692,7 @@ function render() {
   if (!EU) return;
   if ((!podeEditar() && ui.view !== 'painel') || (ui.view === 'usuarios' && !ehAdmin())) ui.view = 'painel';
   $('#con').innerHTML = {painel: vPainel, importar: vImportar, base: vBase, erros: vErros, usuarios: vUsuarios}[ui.view]();
-  const nc = podeEditar() ? contaCriticos() : 0; $('#sbErr').textContent = nc; $('#sbErr').style.display = nc ? '' : 'none';
+  const nc = podeEditar() ? contaAcoes() : 0; $('#sbErr').textContent = nc; $('#sbErr').style.display = nc ? '' : 'none';
   document.querySelectorAll('.sb-item').forEach(b => b.classList.toggle('active', b.dataset.view === ui.view));
   $('#pageTitle').textContent = VIEWS[ui.view] + (ui.view === 'base' ? ' · ' + SUBS.find(s => s[0] === ui.sub)[1] : '');
   $('#sbStatus').innerHTML = podeEditar() ? sbAtualizacao() : sbLeitor();
@@ -1051,11 +1059,12 @@ async function removerMes(uf, mes) {
 }
 
 /* ---------- decisão do operador ---------- */
-function decidir(kind, valor, sn) {
+function decidir(kind, valor, sn, lote) {
   const marca = 'Decisão do operador · ' + hoje(), c = state.criterios;
   if (kind === 'Nota') { const code = S(valor).split(' - ')[0].trim(); c.B1.push({nota: code, desc: S(valor).split(' - ').slice(1).join(' - ').replace(/\.$/, ''), situacao: '', valido: sn, letra: code.slice(0, 1), juncao: S(valor), _novo: true, origem: marca}); }
   else if (kind === 'Retorno') c.B11.push({retorno: S(valor), prod: sn, _novo: true, origem: marca});
   else c.A1.push({sigla: S(valor), tipo: '', setor: '', valido: sn.toUpperCase(), _novo: true, origem: marca});
+  if (lote) return;
   auditar('decisão do operador', {kind, valor, decisao: sn}); marcarEdicao('cri'); salvar(); render(); toast(`${kind} "${S(valor).slice(0, 40)}" incluída como "${sn}". Já recalculado.`);
 }
 
@@ -1291,7 +1300,7 @@ function vMiniPP(rows, aps) {
     ${card('alert', 'ALERTA', alert.length, `${rows.filter(r => r.div).length} com pontos diferentes do recálculo · ${rows.filter(r => r.fora).length} fora da d_Pessoal`)}
     ${card('aten', 'ATENÇÃO', aten.length, 'Cadastro incompleto ou setor desconhecido')}
     ${card('info', 'STATUS', stat.length, Object.entries(stC).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s, q]) => `${esc(s)} ${q}`).join(' · ') || 'Todos ativos')}
-  </div>${podeEditar() ? '<p class="hint" style="margin:-2px 0 10px"><button class="lnk" data-view="erros">Ver todas as pendências em Erros e alertas</button></p>' : ''}`;
+  </div>${podeEditar() ? `<p class="hint" style="margin:-2px 0 10px"><button class="lnk" data-view="erros">${(n => n ? 'Ações pendentes: ' + n0(n) + ' · abrir a fila em Erros e alertas' : 'Nenhuma ação pendente · ver Erros e alertas')(contaAcoes())}</button></p>` : ''}`;
   const tab = (head, body) => `<div class="lista"><div class="tbox"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
   if (sel === 'crit') html += pend.length ? tab('<th>UF</th><th>Origem</th><th>Valor na base</th><th>Tipo(s)</th><th class="num">Serviços</th><th></th>',
     pend.map(x => `<tr class="r-crit"><td>${x.uf}</td><td>${x.kind}</td><td class="wrap">${esc(x.valor)}</td><td>${esc([...x.tipos].join(', '))}</td><td class="num">${n0(x.servicos)}</td><td>${podeEditar() ? `<button class="lnk" data-act="servSel" data-uf="${x.uf}" data-mes="${ui.pp.mes}" data-ir="1">Decidir em Importar dados</button>` : ''}</td></tr>`).join('')) : '<div class="alerta al-ok">Nenhum valor fora da tabela.</div>';
@@ -1493,7 +1502,7 @@ function resolvidos() {
     .forEach(([bl, kind, val, sn]) => c[bl].forEach((r, i) => { if (ehDecisao(r)) out.push({bl, i, kind, valor: S(val(r)), sn: S(sn(r)), quando: S(r.origem).replace(/^Decisão do operador · /, '')}); }));
   return out;
 }
-function vErros() {
+function vErrosAntiga() {
   const E = ui.err, meses = mesesErr();
   if (!meses.includes(E.mes)) E.mes = meses[0] || '';
   const falta = ['MA', 'PI'].filter(uf => (state.servIndex || []).some(x => x.uf === uf && x.mes === E.mes) && !servCache.has(servKey(uf, E.mes)));
@@ -1800,7 +1809,7 @@ function vImportar() {
       <div class="bar" style="margin-bottom:8px"><span class="row" style="align-items:center"><b style="font-size:14px">Fechamento de</b>
         <select data-act-change="impMes">${meses.map(m => `<option value="${m}" ${m === I.mes ? 'selected' : ''}>${mesNome(m)}</option>`).join('')}</select>
         ${falta.length ? `<span class="pill p-alert">Faltam ${falta.length}</span>` : '<span class="pill p-ok">Mês completo</span>'}</span>
-        <span class="hint">${falta.length ? 'Clique numa etapa vermelha para carregar' : ''}</span></div>
+        <span class="hint">${falta.length ? 'Clique numa etapa vermelha para carregar' : ''}${(n => n ? ` · <button class="lnk" data-view="erros">Ações pendentes: ${n0(n)}</button>` : '')(contaAcoes())}</span></div>
       <div class="trilha">${trilha.map(etapa).join('')}</div>
     </div></div>`;
   const badge = f => ({ok: '<span class="pill p-ok">Atualizada</span>', pend: `<span class="pill p-alert">${n0(f.crit)} crítico(s)</span>`, falta: '<span class="pill p-crit">Falta carregar</span>', futura: '<span class="pill p-cz">Aguardando modelo</span>'})[f.st];
@@ -2239,6 +2248,152 @@ document.addEventListener('click', e => { if (ui.pesMenu && !e.target.closest('.
 window.addEventListener('scroll', () => { if (ui.pesMenu) { ui.pesMenu = null; render(); } }, true);
 
 /* =====================================================================
+   ERROS E ALERTAS — FILA DE CORREÇÃO (22/12)
+   Agrupa as pendências pela ação a tomar. "Ciente": Admin e Operador,
+   vale até o valor mudar, não existe para CRÍTICO. Não altera nenhum dado.
+   ===================================================================== */
+ui.err.grupo = null; ui.err.sel = new Set();
+const podeCiente = () => typeof podeEditar === 'function' ? podeEditar() : true;
+const semMes = m => S(m).replace(/ · [^·]+$/, '');
+const chaveItem = x => x.pessoa && x.acao === 'cadastrar' ? `c|${x.uf}|${S(x.pessoa.tate)}` : `e|${x.origem}|${x.uf}|${semMes(x.msg)}`;
+const chavePesIss = (uf, i) => `p|${uf}|${i.r.id}|${i.msg}`;
+const ehCiente = k => !!(state.cientes && state.cientes[k]);
+const GRUPOS = [
+  {k: 'decidir',   t: 'Decidir notas e retornos fora da tabela', d: 'Em lote: Conta / Não conta. Entra nos Critérios e corrige o recálculo.', un: 'valores', b: 'Decidir'},
+  {k: 'div',       t: 'Revisar divergência tabela × sistema', d: 'Ver agentes, abrir Critérios ou marcar ciente.', un: 'itens', b: 'Revisar'},
+  {k: 'completar', t: 'Completar cadastro na d_Pessoal', d: 'Sem TATE, matrícula repetida ou dado ausente. Abre a edição do agente.', un: 'agentes', b: 'Completar'},
+  {k: 'cadastrar', t: 'Cadastrar agentes com serviço', d: 'Estão na base de serviço e fora da d_Pessoal.', un: 'agentes', b: 'Cadastrar'},
+  {k: 'tabelas',   t: 'Conferir Tabelas Base', d: 'Critérios, pesos, Faixas e Bônus.', un: 'itens', b: 'Conferir'},
+  {k: 'aviso',     t: 'Só aviso: formato e grafia', d: 'Espaço sobrando, matrícula fora do padrão, grafia. Sem ação no painel.', un: 'avisos', b: 'Ver'}
+];
+const ORD_N = {crit: 0, alert: 1, aten: 2};
+
+function montarFila(soCache) {
+  const G = Object.fromEntries(GRUPOS.map(g => [g.k, []]));
+  const E = ui.err, uok = uf => !E.uf || !uf || uf === E.uf;
+  coletarErros(soCache).forEach(x => {
+    if (!uok(x.uf) || x.acao === 'carregando' || x.acao === 'pesLista') return;   // d_Pessoal entra abaixo, agente por agente
+    const it = {...x, key: chaveItem(x)};
+    if (x.acao === 'decidir') G.decidir.push(it);
+    else if (x.acao === 'div') G.div.push(it);
+    else if (x.acao === 'cadastrar') G.cadastrar.push(it);
+    else if (x.acao === 'abrir') G.tabelas.push(it);
+    else G.aviso.push(it);
+  });
+  ['MA', 'PI'].filter(uok).forEach(uf => {
+    const pp = new Map();
+    issuesPessoal(uf).forEach(i => {
+      if (i.nivel === 'aten') { G.aviso.push({nivel: 'aten', origem: 'd_Pessoal', uf, msg: `${S(i.r.nome) || '(sem nome)'} · ${i.msg}`, afeta: '', key: chavePesIss(uf, i), r: i.r}); return; }
+      if (!pp.has(i.r)) pp.set(i.r, {nivel: i.nivel, origem: 'd_Pessoal', uf, r: i.r, msgs: [], keys: []});
+      const p = pp.get(i.r); p.msgs.push(i.msg); p.keys.push(chavePesIss(uf, i)); if (ORD_N[i.nivel] < ORD_N[p.nivel]) p.nivel = i.nivel;
+    });
+    pp.forEach(p => G.completar.push({...p, msg: `${S(p.r.nome) || '(sem nome)'} · TATE ${S(p.r.tate) || '—'}: ${p.msgs.join('; ')}`, key: p.keys.join('§'), keys: p.keys}));
+  });
+  const pend = it => it.nivel === 'crit' || !(it.keys ? it.keys.every(ehCiente) : ehCiente(it.key));
+  return GRUPOS.map(g => {
+    const itens = G[g.k].sort((a, b) => ORD_N[a.nivel] - ORD_N[b.nivel] || (Number(b.afeta) || 0) - (Number(a.afeta) || 0));
+    const abertos = itens.filter(pend);
+    return {...g, itens, abertos, nivel: abertos.reduce((n, x) => ORD_N[x.nivel] < ORD_N[n] ? x.nivel : n, g.k === 'aviso' ? 'aten' : abertos.length ? 'aten' : 'aten')};
+  });
+}
+const acoesPendentes = fila => fila.filter(g => g.k !== 'aviso').reduce((s, g) => s + g.abertos.length, 0);
+function contaAcoes() { try { return acoesPendentes(montarFila(true)); } catch (e) { return 0; } }
+
+/* ---------- tela ---------- */
+function vErros() {
+  const E = ui.err, meses = mesesErr();
+  if (!meses.includes(E.mes)) E.mes = meses[0] || '';
+  const falta = ['MA', 'PI'].filter(uf => (state.servIndex || []).some(x => x.uf === uf && x.mes === E.mes) && !servCache.has(servKey(uf, E.mes)));
+  if (falta.length) Promise.all(falta.map(uf => getServ(uf, E.mes))).then(() => render());
+  const fila = montarFila(false), res = resolvidos(), nCi = Object.keys(state.cientes || {}).length;
+  ui.fila = fila;
+  const tot = acoesPendentes(fila), grupos = fila.filter(g => g.k !== 'aviso' && g.abertos.length).length, crit = fila[0].abertos.length;
+  const chip = (f, v, l) => `<button class="chip ${E[f] === v ? 'on' : ''}" data-act="errF" data-f="${f}" data-v="${esc(v)}">${l}</button>`;
+  const met = (rot, num, sub, act) => `<${act ? `button data-act="${act}"` : 'div'} class="fm${act && E.nivel === 'res' ? ' sel' : ''}"><div class="fm-l">${rot}</div><div class="fm-n">${num}</div><div class="fm-s">${sub}</div></${act ? 'button' : 'div'}>`;
+  const topo = `<div class="fmets">${met('Ações pendentes', n0(tot), `${grupos} grupo(s) para resolver`)}${met('Críticos a decidir', n0(crit), 'afetam o recálculo')}${met('Resolvidos e ciente', n0(res.length + nCi), 'ver lista', 'errRes')}</div>
+    <div class="bar"><span class="row">${chip('uf', '', 'MA + PI')}${chip('uf', 'MA', 'MA')}${chip('uf', 'PI', 'PI')}
+      ${meses.length ? `<select data-act-change="errMes">${meses.map(m => `<option value="${m}" ${m === E.mes ? 'selected' : ''}>Base de ${mesNome(m)}</option>`).join('')}</select>` : ''}</span>
+      <button class="btn btn-s btn-sm" data-act="filaExtrair">Extrair lista (.xlsx)</button></div>
+    ${falta.length ? '<div class="alerta al-info">Abrindo a base de serviço…</div>' : ''}`;
+  if (E.nivel === 'res') return topo + `<p><button class="lnk" data-act="errRes">← Voltar para a fila</button></p>` + vResolvidos(res) + vCientes();
+  if (E.grupo) { const g = fila.find(x => x.k === E.grupo); if (g) return topo + vGrupo(g); E.grupo = null; }
+  return topo + `<div class="fila">${fila.map(g => {
+    const n = g.abertos.length, cls = g.k === 'aviso' ? 'aten' : n ? g.nivel : 'ok';
+    return `<div class="fl-l${g.k === 'aviso' ? ' fl-av' : ''}"><span class="pill ${cls === 'ok' ? 'p-ok' : 'p-' + cls}">${cls === 'ok' ? 'OK' : NIVEL_ROT[cls].toUpperCase()}</span>
+      <div><div class="fl-t">${g.t}</div><div class="hint">${g.d}</div></div>
+      <div class="fl-n">${n0(n)} <span class="hint">${g.un}</span>${g.itens.length > n ? `<div class="hint">${n0(g.itens.length - n)} ciente</div>` : ''}</div>
+      <button class="btn ${n && g.k !== 'aviso' ? 'btn-p' : 'btn-s'} btn-sm" data-act="filaGrupo" data-g="${g.k}" ${g.itens.length ? '' : 'disabled'}>${g.b}</button></div>`; }).join('')}</div>
+    <p class="hint">Os pontos oficiais continuam sendo os da planilha. "Conta / Não conta" entra nos Critérios e ajusta só o recálculo. "Ciente" não altera nenhum dado: só registra quem viu e tira o item da fila até o valor mudar.</p>`;
+}
+
+function vGrupo(g) {
+  const E = ui.err, sel = E.sel, ver = E.verCiente, lst = (ver ? g.itens : g.abertos).slice(0, 400);
+  ui.errLista = lst;
+  const ci = it => it.keys ? it.keys.every(ehCiente) : ehCiente(it.key);
+  const quem = it => { const c = state.cientes[(it.keys || [it.key])[0]]; return c ? `Ciente · ${esc(c.por || '')} · ${esc(c.quando)}` : ''; };
+  const podeSel = it => g.k === 'decidir' || (podeCiente() && it.nivel !== 'crit' && !ci(it));
+  const acoes = (it, i) => {
+    const b = [];
+    if (g.k === 'decidir') b.push(`<button class="btn btn-vd btn-sm" data-act="decidir" data-kind="${it.kind}" data-valor="${esc(it.valor)}" data-sn="s">Conta</button>`, `<button class="btn btn-s btn-sm" data-act="decidir" data-kind="${it.kind}" data-valor="${esc(it.valor)}" data-sn="n">Não conta</button>`);
+    if (g.k === 'div') b.push(`<button class="lnk" data-act="errAbrir" data-id="${it.id}">${E.aberto === it.id ? 'Fechar agentes' : 'Ver agentes'}</button>`, `<button class="lnk" data-act="errBloco" data-b="${it.bloco}">Abrir Critérios</button>`);
+    if (g.k === 'tabelas') b.push(`<button class="lnk" data-act="errBloco" data-b="${it.bloco || ''}" data-sub="${it.sub || 'cri'}">Abrir tabela</button>`);
+    if (g.k === 'cadastrar') b.push(`<button class="lnk" data-act="errCad" data-i="${i}">Cadastrar</button>`);
+    if ((g.k === 'completar' || (g.k === 'aviso' && it.r)) && podeEditarPes()) b.push(`<button class="lnk" data-act="pesEditar" data-uf="${it.uf}" data-id="${it.r.id}">Editar agente</button>`);
+    if (g.k !== 'decidir' && it.nivel !== 'crit' && podeCiente()) b.push(ci(it) ? `<button class="lnk" data-act="cienteDesf" data-i="${i}">Desfazer ciente</button>` : `<button class="lnk" data-act="ciente" data-i="${i}">Ciente</button>`);
+    return b.join(' · ');
+  };
+  const linhas = lst.map((it, i) => {
+    let h = `<tr class="r-${it.nivel}${ci(it) ? ' r-ci' : ''}"><td>${podeSel(it) ? `<input type="checkbox" data-act-change="filaSel" data-i="${i}" ${sel.has(i) ? 'checked' : ''} aria-label="Selecionar">` : ''}</td><td>${NIVEL_ROT[it.nivel]}</td><td>${it.uf || '—'}</td>
+      <td class="wrap">${esc(it.msg)}${ci(it) ? `<div class="hint">${quem(it)}</div>` : ''}</td><td class="num">${it.afeta === '' || it.afeta === undefined ? '' : n0(it.afeta) + ' <span class="hint">' + (it.un || '') + '</span>'}</td><td>${acoes(it, i)}</td></tr>`;
+    if (g.k === 'div' && E.aberto === it.id) {
+      const ags = [...it.agentes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 100);
+      h += `<tr><td colspan="6" style="background:var(--bg)"><div class="hint" style="margin-bottom:4px">Agentes afetados (${n0(it.agentes.size)}):</div>${ags.map(([ai, q]) => { const t = it.M.dic.ag[ai]; return `<button class="lnk" data-act="errAg" data-uf="${it.uf}" data-tate="${esc(t)}">${esc(t)} (${q})</button>`; }).join(' · ')}</td></tr>`;
+    }
+    return h;
+  }).join('');
+  const nSel = sel.size, temSel = lst.some(podeSel);
+  const lote = !temSel ? '' : g.k === 'decidir'
+    ? `<button class="btn btn-vd btn-sm" data-act="loteDecidir" data-sn="s" ${nSel ? '' : 'disabled'}>Conta (${nSel})</button> <button class="btn btn-s btn-sm" data-act="loteDecidir" data-sn="n" ${nSel ? '' : 'disabled'}>Não conta (${nSel})</button>`
+    : `<button class="btn btn-s btn-sm" data-act="loteCiente" ${nSel ? '' : 'disabled'}>Marcar ciente (${nSel})</button>`;
+  return `<div class="bar"><span class="row"><button class="lnk" data-act="filaVoltar">← Voltar para a fila</button><b style="margin-left:8px">${g.t}</b><span class="hint">${n0(g.abertos.length)} ${g.un} pendentes</span></span>
+      <span class="row">${temSel ? `<button class="lnk" data-act="filaTodos">${nSel ? 'Limpar seleção' : 'Selecionar todos'}</button>` : ''} ${lote}
+      ${g.itens.length > g.abertos.length ? `<button class="lnk" data-act="filaVerCi">${ver ? 'Esconder ciente' : 'Mostrar ciente'}</button>` : ''}</span></div>
+    <p class="hint" style="margin:0 0 8px">${g.d}${g.k !== 'decidir' && g.k !== 'aviso' && g.abertos.some(x => x.nivel === 'crit') ? ' Itens CRÍTICOS não aceitam "Ciente": precisam ser corrigidos.' : ''}</p>
+    <div class="tbox"><table><thead><tr><th style="width:28px"></th><th>Nível</th><th>UF</th><th>O que é</th><th class="num">Afeta</th><th>Ação</th></tr></thead><tbody>
+      ${linhas || `<tr><td colspan="6" class="vazio">${g.abertos.length ? '' : 'Nada pendente neste grupo.'}</td></tr>`}</tbody></table></div>
+    ${(ver ? g.itens : g.abertos).length > 400 ? `<p class="hint">Mostrando 400 de ${n0((ver ? g.itens : g.abertos).length)}. Use o filtro de UF ou "Extrair lista".</p>` : ''}`;
+}
+
+/* ---------- ciente ---------- */
+function marcarCiente(itens, desfazer) {
+  if (!podeCiente()) { toast('Permitido a Admin e Operador.', true); return; }
+  state.cientes = state.cientes || {};
+  let n = 0;
+  itens.forEach(it => { if (it.nivel === 'crit') return; (it.keys || [it.key]).forEach(k => { if (desfazer) { if (state.cientes[k]) { delete state.cientes[k]; n++; } } else if (!state.cientes[k]) { state.cientes[k] = {quando: hoje(), por: quemSou(), msg: semMes(it.msg).slice(0, 200)}; n++; } }); });
+  if (!n) return;
+  if (temAuditoria()) auditar(desfazer ? 'desfez ciente' : 'marcou ciente', {grupo: ui.err.grupo, itens: itens.length});
+  ui.err.sel = new Set(); salvar(); render(); toast(desfazer ? 'Ciente desfeito: o item voltou para a fila.' : `${n0(itens.length)} item(ns) marcado(s) como ciente.`);
+}
+function vCientes() {
+  const c = Object.entries(state.cientes || {}).sort((a, b) => S(b[1].quando).localeCompare(S(a[1].quando)));
+  return `<div class="sec" style="margin-top:1rem">Marcados como ciente (${n0(c.length)})</div><div class="tbox"><table><thead><tr><th>O que é</th><th>Quem</th><th>Quando</th><th></th></tr></thead><tbody>
+    ${c.slice(0, 400).map(([k, v]) => `<tr><td class="wrap">${esc(v.msg)}</td><td>${esc(v.por || '—')}</td><td>${esc(v.quando)}</td><td>${podeCiente() ? `<button class="lnk" data-act="cienteDesfK" data-k="${esc(k)}">Desfazer</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="vazio">Nenhum item marcado como ciente.</td></tr>'}
+  </tbody></table></div><p class="hint">"Desfazer" devolve o item para a fila. Se o valor mudar numa carga nova, o alerta volta sozinho.</p>`;
+}
+function loteDecidir(sn) {
+  const lst = ui.errLista || [], it = [...ui.err.sel].map(i => lst[i]).filter(Boolean);
+  if (!it.length) return;
+  it.forEach(x => decidir(x.kind, x.valor, sn, true));
+  marcarEdicao('cri'); ui.err.sel = new Set(); salvar(); render(); toast(`${n0(it.length)} valor(es) incluído(s) como "${sn}". Já recalculado.`);
+}
+function filaExtrair() {
+  const rows = [['Grupo', 'Nível', 'Origem', 'UF', 'O que é', 'Afeta', 'Unidade', 'Situação']];
+  (ui.fila || []).forEach(g => g.itens.forEach(it => { const ks = it.keys || [it.key], c = it.nivel !== 'crit' && ks.every(ehCiente) ? state.cientes[ks[0]] : null;
+    rows.push([g.t, NIVEL_ROT[it.nivel], it.origem, it.uf || '', it.msg, it.afeta === '' || it.afeta === undefined ? '' : Number(it.afeta), it.un || '', c ? `Ciente · ${c.por || ''} · ${c.quando}` : 'Pendente']); }));
+  XLSX.write([{name: 'Fila de correção', bold: [0], widths: [34, 10, 16, 5, 90, 10, 10, 34], rows}], `Fila_de_correcao_${dataArq()}.xlsx`);
+}
+
+/* =====================================================================
    VERSÃO PUBLICADA — login, perfis e dados no Supabase
    (modelo do Painel de Faturamento Vs2)
    ===================================================================== */
@@ -2248,8 +2403,8 @@ let EU = null;                                                    // perfil de q
 const podeEditar = () => !!EU && (EU.papel === 'admin' || EU.papel === 'operador');
 const ehAdmin = () => !!EU && EU.papel === 'admin';
 const PAPEL_NOME = {admin: 'Admin', operador: 'Operador', gestor: 'Gestor regional', visualizador: 'Visualizador'};
-const CHAVES = ['criterios', 'faixas', 'bonus', 'pessoal_MA', 'pessoal_PI', 'servIndex', 'dias', 'hist', 'limpezas'];
-const NOME_CHAVE = {criterios: 'Critérios e Pesos', faixas: 'Faixas e Fator', bonus: 'Bônus Cenira', pessoal_MA: 'd_Pessoal MA', pessoal_PI: 'd_Pessoal PI', servIndex: 'índice das bases de serviço', dias: 'dias trabalhados', hist: 'histórico de cargas', limpezas: 'registro de limpezas'};
+const CHAVES = ['criterios', 'faixas', 'bonus', 'pessoal_MA', 'pessoal_PI', 'servIndex', 'dias', 'hist', 'limpezas', 'cientes'];
+const NOME_CHAVE = {criterios: 'Critérios e Pesos', faixas: 'Faixas e Fator', bonus: 'Bônus Cenira', pessoal_MA: 'd_Pessoal MA', pessoal_PI: 'd_Pessoal PI', servIndex: 'índice das bases de serviço', dias: 'dias trabalhados', hist: 'histórico de cargas', limpezas: 'registro de limpezas', cientes: 'itens marcados como ciente'};
 const CHAVES_RESULTADO = ['criterios', 'faixas', 'bonus', 'pessoal_MA', 'pessoal_PI', 'dias'];
 const lerChave = k => k === 'pessoal_MA' ? state.pessoal.MA : k === 'pessoal_PI' ? state.pessoal.PI : state[k];
 const nuvem = {ver: {}, str: {}, quando: {}};
@@ -2571,7 +2726,19 @@ document.addEventListener('click', async e => {
     case 'impFutura': modal('<h3>Planilha ainda não disponível</h3><p class="hint">Esta fonte (CNL, Refaturamento/Reclamação ou Descontos) entra no painel quando o modelo da planilha for enviado. Envie um exemplo para criarmos a carga.</p><div class="btn-row"><button class="btn btn-p" data-act="fechar">Entendi</button></div>'); break;
     case 'diasReset': delete state.dias[b.dataset.k]; salvar(); render(); break;
     case 'errNivel': ui.err.nivel = ui.err.nivel === b.dataset.v ? '' : b.dataset.v; render(); break;
-    case 'errF': ui.err[b.dataset.f] = b.dataset.v; render(); break;
+    case 'errRes': ui.err.nivel = ui.err.nivel === 'res' ? '' : 'res'; ui.err.grupo = null; render(); break;
+    case 'filaGrupo': ui.err.grupo = b.dataset.g; ui.err.sel = new Set(); ui.err.verCiente = false; ui.err.aberto = null; render(); break;
+    case 'filaVoltar': ui.err.grupo = null; ui.err.sel = new Set(); render(); break;
+    case 'filaVerCi': ui.err.verCiente = !ui.err.verCiente; ui.err.sel = new Set(); render(); break;
+    case 'filaTodos': { const g = (ui.fila || []).find(x => x.k === ui.err.grupo); if (ui.err.sel.size) ui.err.sel = new Set();
+      else (ui.errLista || []).forEach((it, i) => { if (g && (g.k === 'decidir' || (it.nivel !== 'crit' && !(it.keys || [it.key]).every(ehCiente)))) ui.err.sel.add(i); }); render(); break; }
+    case 'loteDecidir': loteDecidir(b.dataset.sn); break;
+    case 'loteCiente': marcarCiente([...ui.err.sel].map(i => (ui.errLista || [])[i]).filter(Boolean)); break;
+    case 'ciente': { const it = (ui.errLista || [])[+b.dataset.i]; if (it) marcarCiente([it]); break; }
+    case 'cienteDesf': { const it = (ui.errLista || [])[+b.dataset.i]; if (it) marcarCiente([it], true); break; }
+    case 'cienteDesfK': if (podeCiente() && state.cientes && state.cientes[b.dataset.k]) { delete state.cientes[b.dataset.k]; if (temAuditoria()) auditar('desfez ciente', {itens: 1}); salvar(); render(); toast('Ciente desfeito.'); } break;
+    case 'filaExtrair': filaExtrair(); break;
+    case 'errF': ui.err[b.dataset.f] = b.dataset.v; ui.err.sel = new Set(); render(); break;
     case 'errAbrir': ui.err.aberto = ui.err.aberto === b.dataset.id ? null : b.dataset.id; render(); break;
     case 'errBloco': ui.view = 'base'; ui.sub = b.dataset.sub || 'cri'; if (b.dataset.b) ui.bloco = b.dataset.b; ui.sel = null; render(); break;
     case 'errPes': ui.view = 'base'; ui.sub = 'pes' + uf; ui.pes[uf].nivel = b.dataset.n; ui.pes[uf].pg = 0; ui.sel = null; render(); break;
@@ -2653,7 +2820,8 @@ document.addEventListener('change', async e => {
     const r = state.pessoal[d.uf].rows.find(x => x.id === d.id); if (!r) return;
     (r.hist = r.hist || []).push({data: hoje(), de: S(r.status), para: t.value, origem: 'manual'}); r.status = t.value; marcarEdicao('pes' + d.uf); salvar(); render(); return;
   }
-  if (d.actChange === 'errMes') { ui.err.mes = t.value; ui.err.aberto = null; render(); return; }
+  if (d.actChange === 'errMes') { ui.err.mes = t.value; ui.err.aberto = null; ui.err.sel = new Set(); render(); return; }
+  if (d.actChange === 'filaSel') { const i = +d.i; if (t.checked) ui.err.sel.add(i); else ui.err.sel.delete(i); render(); return; }
   if (d.actChange === 'pp') { ui.pp[d.f] = t.value; ui.pp.pg = 0; render(); return; }
   if (d.actChange === 'dias' && podeEditar()) { const v = String(t.value).trim(); if (v === '') delete state.dias[d.k]; else { const n = toNum(v); if (isNaN(n) || n <= 0 || n > DIAS_MES) { toast('Informe os dias trabalhados, de 0 a 21,5 (ex.: 10,75).', true); render(); return; } state.dias[d.k] = n; } salvar(); render(); return; }
   if (d.actChange === 'pesF') { ui.pes[d.uf][d.f] = t.value; ui.pes[d.uf].pg = 0; render(); return; }
