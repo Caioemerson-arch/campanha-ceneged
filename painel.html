@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-Sa1BjzkxYkslhSMlB6quCSjP+gY72YF+emQihRvEYt4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-TQ+kgym0y4w2ALA8xQLIX5ioNWmHGWrSUwzON3jVFt8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>Campanha Operacional e Administrativa - CENEGED MA/PI</title>
@@ -167,6 +167,7 @@ select:focus,input:focus{outline:none;border-color:var(--vm)}
 .btn-perigo{background:#A32D2D;color:#fff;border:none}
 .fc-x{display:block;margin-top:6px;color:#A32D2D;font-size:12px}
 .lnk.perigo-l{color:#A32D2D}
+.uf-tag{font-size:11px;padding:2px 7px;border-radius:10px;background:var(--bg);border:1px solid var(--bd);white-space:nowrap}.tb-fila .ref{font-family:ui-monospace,Consolas,monospace;font-size:12px}.tb-fila td{vertical-align:middle}
 .mes-box{margin-top:10px;background:var(--bg)}.mes-box select{min-width:180px}
 .online-cnt{background:var(--vd-cl);color:#3B6D11;border:1px solid #c0dd97;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer;margin-right:10px;font-family:inherit}
 .fld.campo-er input,.fld.campo-er select{background:#FCEBEB;border-color:#E24B4A;color:#501313}
@@ -1486,17 +1487,19 @@ const NIVEL_ROT = {crit: 'Crítico', alert: 'Alerta', aten: 'Atenção'};
 const ehDecisao = r => /^Decisão do operador/.test(S(r.origem));
 const BLOCO_DE = {Nota: 'B1', Retorno: 'B11', Tipo: 'A1', 'Sem nota/retorno': 'A1'};
 
-function mesesErr() { return [...new Set((state.servIndex || []).map(x => x.mes))].sort().reverse(); }
+function mesesErr() { const ms = new Set((state.servIndex || []).map(x => x.mes)); (typeof MD_TIPOS !== 'undefined' ? MD_TIPOS : []).forEach(t => Object.keys(state[t] || {}).forEach(m => ms.add(m))); return [...ms].sort().reverse(); }
+const mesesAlvo = () => ui.err.mes === '*' ? mesesErr() : [ui.err.mes].filter(Boolean);
 function coletarErros(soCache) {
   const E = ui.err, out = [];
-  const meses = mesesErr(); if (!meses.includes(E.mes)) E.mes = meses[0] || '';
+  const meses = mesesErr(); if (E.mes !== '*' && !meses.includes(E.mes)) E.mes = '*';
   const add = o => out.push(o);
-  /* base de serviço */
-  ['MA', 'PI'].forEach(uf => {
-    if (!(state.servIndex || []).some(x => x.uf === uf && x.mes === E.mes)) return;
-    const M = servCache.get(servKey(uf, E.mes));
-    if (!M) { if (!soCache) add({nivel: 'aten', origem: 'Base de serviço', uf, msg: `Base de ${mesNome(E.mes)} ainda não aberta nesta sessão`, afeta: '', acao: 'carregando'}); return; }
-    const a = apurarUF(M), R = a.R, mes = mesNome(E.mes);
+  /* base de serviço (um mês ou todas as bases) */
+  mesesAlvo().forEach(mesX => ['MA', 'PI'].forEach(uf => {
+    const add = o => out.push({...o, mes: mesX});
+    if (!(state.servIndex || []).some(x => x.uf === uf && x.mes === mesX)) return;
+    const M = servCache.get(servKey(uf, mesX));
+    if (!M) { if (!soCache) add({nivel: 'aten', origem: 'Base de serviço', uf, msg: `Base de ${mesNome(mesX)} ainda não aberta nesta sessão`, afeta: '', acao: 'carregando'}); return; }
+    const a = apurarUF(M), R = a.R, mes = mesNome(mesX);
     R.pend.forEach(x => add({nivel: 'crit', origem: 'Base de serviço', uf, msg: `${x.kind} "${x.valor}" fora da tabela (${[...x.tipos].join(', ')}) · ${mes}`, afeta: x.servicos, un: 'serviços', acao: 'decidir', kind: x.kind, valor: x.valor}));
     R.div.forEach((x, i) => add({nivel: 'alert', origem: 'Base de serviço', uf, msg: `${x.tipo} · ${x.origem} "${x.chave}": tabela ${x.painel} × sistema ${x.sistema}${x.tipoDiv === 'Pontos' ? ' (pontos)' : ''} · ${mes}`, afeta: x.servicos, un: 'serviços', acao: 'div', id: `div|${uf}|${i}`, bloco: BLOCO_DE[x.origem] || 'A1', agentes: x.agentes, M}));
     R.semPeso.forEach(x => add({nivel: 'alert', origem: 'Base de serviço', uf, msg: `${x.tipo} sem peso na A2/A2.1 (${x.per} · ${x.sec || 'sem seccional'})`, afeta: x.servicos, un: 'serviços', acao: 'abrir', bloco: 'A2'}));
@@ -1504,7 +1507,7 @@ function coletarErros(soCache) {
     if (R.tot.sisFora) add({nivel: 'aten', origem: 'Base de serviço', uf, msg: '"Serviço válido?" diferente de s/n na base', afeta: R.tot.sisForaServ, un: 'serviços', acao: ''});
     const inc = a.rows.filter(r => cadIncompleto(r.p));
     if (inc.length) add({nivel: 'aten', origem: 'd_Pessoal', uf, msg: 'Agentes com serviço e cadastro incompleto (regional, seccional, função ou setor)', afeta: inc.length, un: 'agentes', acao: 'pesLista', nivelPes: 'alert'});
-  });
+  }));
   /* d_Pessoal (agrupado por tipo de pendência) */
   ['MA', 'PI'].forEach(uf => {
     const g = new Map();
@@ -1515,7 +1518,7 @@ function coletarErros(soCache) {
   issuesCriterios().forEach(i => add({nivel: i.nivel, origem: 'Critérios', uf: (i.msg.match(/\b(MA|PI)\b/) || [])[1] || '', msg: i.msg, afeta: '', acao: 'abrir', bloco: i.bloco, sub: 'cri'}));
   issuesFaixas().forEach(i => add({nivel: i.nivel, origem: 'Faixas e Bônus', uf: (i.msg.match(/^(MA|PI)/) || [])[1] || '', msg: i.msg, afeta: '', acao: 'abrir', sub: 'fai'}));
   issuesBonus().forEach(i => add({nivel: i.nivel, origem: 'Faixas e Bônus', uf: (i.msg.match(/\b(MA|PI)\b/) || [])[1] || '', msg: i.msg, afeta: '', acao: 'abrir', sub: 'bon'}));
-  mdColetar(E.mes, add);                                      /* Negociação, Bônus do mês e Descontos */
+  mesesAlvo().forEach(m => mdColetar(m, o => add({...o, mes: m})));      /* Negociação, Bônus do mês e Descontos */
   return out;
 }
 function resolvidos() {
@@ -1526,7 +1529,7 @@ function resolvidos() {
 }
 function vErrosAntiga() {
   const E = ui.err, meses = mesesErr();
-  if (!meses.includes(E.mes)) E.mes = meses[0] || '';
+  if (E.mes !== '*' && !meses.includes(E.mes)) E.mes = '*';
   const falta = ['MA', 'PI'].filter(uf => (state.servIndex || []).some(x => x.uf === uf && x.mes === E.mes) && !servCache.has(servKey(uf, E.mes)));
   if (falta.length) Promise.all(falta.map(uf => getServ(uf, E.mes))).then(() => render());
   const todos = coletarErros(false), res = resolvidos();
@@ -2356,7 +2359,7 @@ window.addEventListener('scroll', () => { if (ui.pesMenu) { ui.pesMenu = null; r
    ===================================================================== */
 ui.err.grupo = null; ui.err.sel = new Set();
 const podeCiente = () => typeof podeEditar === 'function' ? podeEditar() : true;
-const semMes = m => S(m).replace(/ · [^·]+$/, '');
+const semMes = m => S(m).replace(/ · [a-zç]{3}\/\d{4}$/i, '');      // tira só o mês do fim (ex.: " · set/2026")
 const chaveItem = x => x.pessoa && x.acao === 'cadastrar' ? `c|${x.uf}|${S(x.pessoa.tate || x.pessoa.cod)}` : `e|${x.origem}|${x.uf}|${semMes(x.msg)}`;
 const chavePesIss = (uf, i) => `p|${uf}|${i.r.id}|${i.msg}`;
 const ehCiente = k => !!(state.cientes && state.cientes[k]);
@@ -2370,12 +2373,60 @@ const GRUPOS = [
 ];
 const ORD_N = {crit: 0, alert: 1, aten: 2};
 
+/* ---------- descrição padronizada: Tabela · Problema · Referência (22/12) ---------- */
+const BLOCO_NOME = {A1: 'A1', A2: 'A2/A2.1', A21: 'A2.1', B1: 'B1', B11: 'B1.1'};
+const capi = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+function probPes(msg) {                       // d_Pessoal: frase padrão + detalhe
+  const q = (msg.match(/\("(.*)"\)/) || [])[1];
+  if (/^Sem Matrícula TATE/.test(msg)) return ['Matrícula TATE vazia', ''];
+  if (/^Matrícula TATE sem dado/.test(msg)) return ['Matrícula TATE sem dado', q || ''];
+  if (/^Corrigido no painel, a planilha/.test(msg)) return ['Planilha traz outro valor: ' + msg.replace(/^.*?valor: /, '').replace(/ \(planilha: "[^"]*"\)/g, ''), ''];
+  return [msg.replace(/\s*\(".*"\)\s*/, ''), q ? `"${q}"` : ''];
+}
+function descrever(it) {
+  const m = semMes(it.msg), o = it.origem; let tabela = o, problema = m, ref = '', sub = '', x;
+  if (it.acao === 'decidir') { tabela = 'Critérios · ' + (it.kind === 'Nota' ? 'B1' : it.kind === 'Retorno' ? 'B1.1' : 'A1'); problema = `${it.kind} fora da tabela`;
+    const tp = (m.match(/\(([^)]*)\)\s*$/) || [])[1] || ''; ref = `${tp ? tp + ' · ' : ''}"${it.valor || '(vazio)'}"`; if (o === 'Negociação') sub = 'base de Negociação'; }
+  else if (it.acao === 'div') { tabela = 'Critérios · ' + (BLOCO_NOME[it.bloco] || it.bloco || 'B1.1'); x = m.match(/^(.*?) · (.*?) "(.*)": tabela (\w) × sistema (\w)( \(pontos\))?$/);
+    problema = x && x[6] ? 'Pontos da tabela diferentes do sistema' : 'Tabela diferente do sistema'; ref = x ? `${x[1]} · "${x[3]}"` : m; sub = x ? `tabela ${x[4]} × sistema ${x[5]}` : ''; if (x) problema = problema; }
+  else if ((x = m.match(/^(.+?) sem peso na A2\/A2\.1 \((.*)\)$/))) { tabela = 'Critérios · A2/A2.1'; problema = 'Serviço sem peso'; ref = x[1]; sub = x[2]; }
+  else if (/^NG sem peso na A2/.test(m)) { tabela = 'Critérios · A2'; problema = 'Serviço sem peso'; ref = 'NG'; sub = 'pontos da Negociação zerados'; }
+  else if ((x = m.match(/^(\S+) \((.*)\) está na base e fora da d_Pessoal/))) { tabela = 'Base de serviço'; problema = 'Agente sem cadastro na d_Pessoal'; ref = 'TATE ' + x[1]; sub = /^(-|sem nome)$/i.test(x[2].trim()) ? '' : x[2]; }
+  else if ((x = m.match(/^Código (\S+) \((.+?)\) não está na d_Pessoal/))) { tabela = x[2]; problema = 'Agente sem cadastro na d_Pessoal'; ref = 'Código ' + x[1]; sub = it.partes || ''; }
+  else if ((x = m.match(/^TATE (\S+) \((.+?)\) não está na d_Pessoal/))) { tabela = x[2]; problema = 'Agente sem cadastro na d_Pessoal'; ref = 'TATE ' + x[1]; }
+  else if (/sem código do agente$/.test(m)) { problema = 'Linha sem código do agente'; ref = '—'; sub = it.partes || ''; }
+  else if ((x = m.match(/^Código (\S+) está na d_Pessoal sem Matrícula TATE/))) { problema = 'Cadastro sem Matrícula TATE'; ref = 'Código ' + x[1]; sub = 'a Negociação dele não entra'; }
+  else if ((x = m.match(/^TATE (\S+): ESTADO (\S+) na planilha de Descontos e (\S+) na d_Pessoal/))) { problema = 'Estado diferente da d_Pessoal'; ref = 'TATE ' + x[1]; sub = `planilha ${x[2]} × d_Pessoal ${x[3]}`; }
+  else if ((x = m.match(/^TATE (\S+): Total_Desc (.+) diferente da soma dos itens (.+?) \(/))) { problema = 'Total diferente da soma dos itens'; ref = 'TATE ' + x[1]; sub = `total ${x[2]} × soma ${x[3]}`; }
+  else if ((x = m.match(/carregada como (.+); o arquivo indica (.+)$/))) { problema = 'Mês diferente do arquivo'; ref = 'carregado ' + x[1]; sub = 'arquivo indica ' + x[2]; }
+  else if (/^Refaturamento com mês de referência antigo/.test(m)) { problema = 'Referência antiga (mais de 12 meses)'; ref = 'aba Refat'; sub = 'conta pelo mês do refaturamento'; }
+  else if (/^CNL fora de MEDIÇÃO/.test(m)) { problema = 'Grupo de CNL não considerado'; ref = 'aba CNL_Qnt'; }
+  else if (/não PROCEDENTE/.test(m)) { problema = 'Linha não PROCEDENTE (não conta)'; ref = 'abas Refat e Rec'; }
+  else if (/SERV_VALIDO diferente de s\/n|"Serviço válido\?" diferente de s\/n/.test(m)) { problema = 'Validade diferente de s/n'; tabela = o === 'Negociação' ? 'Negociação' : 'Base de serviço'; ref = o === 'Negociação' ? 'SERV_VALIDO' : 'Serviço válido?'; }
+  else if (o === 'Critérios' || o === 'Faixas e Bônus') { const i = m.indexOf(': ');
+    tabela = o === 'Critérios' ? 'Critérios' + (it.bloco ? ' · ' + (BLOCO_NOME[it.bloco] || it.bloco) : '') : it.sub === 'bon' ? 'Bônus Cenira' : 'Faixas e Fator';
+    if (i > 0) { ref = m.slice(0, i); problema = capi(m.slice(i + 2)); } }
+  if (tabela === 'Base de serviço' && it.uf) tabela += ' ' + it.uf;
+  return {tabela, problema, ref, sub};
+}
+/* UF de um código fora da d_Pessoal: pelo próprio arquivo (regional/seccional ou cidade) ou pelas bases de serviço abertas */
+let cufMemo = {v: -1, m: null};
+function ufDoCodigo(cod, D) {
+  if (D && D.ufCod && D.ufCod[cod]) return D.ufCod[cod];
+  if (cufMemo.v !== verCalc + servCache.size) {
+    const m = new Map(); servCache.forEach(M => { if (!M || !M.ag) return; Object.values(M.ag).forEach(a => { const c = codN(a.cod); if (!c) return; const u = m.get(c); m.set(c, u && u !== M.uf ? 'MA-PI' : M.uf); }); });
+    cufMemo = {v: verCalc + servCache.size, m};
+  }
+  return cufMemo.m.get(cod) || 'MA-PI';
+}
+const ufTxt = uf => uf || 'MA-PI';
+
 function montarFila(soCache) {
   const G = Object.fromEntries(GRUPOS.map(g => [g.k, []]));
-  const E = ui.err, uok = uf => !E.uf || !uf || uf === E.uf;
+  const E = ui.err, uok = uf => !E.uf || !uf || uf === 'MA-PI' || uf === E.uf;
   coletarErros(soCache).forEach(x => {
     if (!uok(x.uf) || x.acao === 'carregando' || x.acao === 'pesLista') return;   // d_Pessoal entra abaixo, agente por agente
-    const it = {...x, key: chaveItem(x)};
+    const it = {...x, key: chaveItem(x)}; Object.assign(it, descrever(it));
     if (x.acao === 'decidir') G.decidir.push(it);
     else if (x.acao === 'div') G.div.push(it);
     else if (x.acao === 'cadastrar') G.cadastrar.push(it);
@@ -2385,11 +2436,13 @@ function montarFila(soCache) {
   ['MA', 'PI'].filter(uok).forEach(uf => {
     const pp = new Map();
     issuesPessoal(uf).forEach(i => {
-      if (i.nivel === 'aten') { G.aviso.push({nivel: 'aten', origem: 'd_Pessoal', uf, msg: `${S(i.r.nome) || '(sem nome)'} · ${i.msg}`, afeta: '', key: chavePesIss(uf, i), r: i.r}); return; }
+      const refP = S(i.r.tate).trim() ? 'TATE ' + S(i.r.tate).trim() : 'Cód. ' + (S(i.r.cod).trim() || '—');
+      if (i.nivel === 'aten') { const [pb, dt] = probPes(i.msg); G.aviso.push({nivel: 'aten', origem: 'd_Pessoal', uf, msg: `${S(i.r.nome) || '(sem nome)'} · ${i.msg}`, afeta: 1, un: 'agente', key: chavePesIss(uf, i), r: i.r, tabela: 'd_Pessoal ' + uf, problema: pb, ref: refP, sub: [S(i.r.nome), dt].filter(Boolean).join(' · ')}); return; }
       if (!pp.has(i.r)) pp.set(i.r, {nivel: i.nivel, origem: 'd_Pessoal', uf, r: i.r, msgs: [], keys: []});
       const p = pp.get(i.r); p.msgs.push(i.msg); p.keys.push(chavePesIss(uf, i)); if (ORD_N[i.nivel] < ORD_N[p.nivel]) p.nivel = i.nivel;
     });
-    pp.forEach(p => G.completar.push({...p, msg: `${S(p.r.nome) || '(sem nome)'} · TATE ${S(p.r.tate) || '—'}: ${p.msgs.join('; ')}`, key: p.keys.join('§'), keys: p.keys}));
+    pp.forEach(p => G.completar.push({...p, msg: `${S(p.r.nome) || '(sem nome)'} · TATE ${S(p.r.tate) || '—'}: ${p.msgs.join('; ')}`, key: p.keys.join('§'), keys: p.keys, afeta: 1, un: 'agente',
+      tabela: 'd_Pessoal ' + uf, problema: p.msgs.map(x => probPes(x)[0]).join(' · '), ref: S(p.r.tate).trim() ? 'TATE ' + S(p.r.tate).trim() : 'Cód. ' + (S(p.r.cod).trim() || '—'), sub: S(p.r.nome)}));
   });
   const pend = it => it.nivel === 'crit' || !(it.keys ? it.keys.every(ehCiente) : ehCiente(it.key));
   return GRUPOS.map(g => {
@@ -2404,9 +2457,9 @@ function contaAcoes() { try { return acoesPendentes(montarFila(true)); } catch (
 /* ---------- tela ---------- */
 function vErros() {
   const E = ui.err, meses = mesesErr();
-  if (!meses.includes(E.mes)) E.mes = meses[0] || '';
-  const falta = ['MA', 'PI'].filter(uf => (state.servIndex || []).some(x => x.uf === uf && x.mes === E.mes) && !servCache.has(servKey(uf, E.mes)));
-  if (falta.length) Promise.all(falta.map(uf => getServ(uf, E.mes))).then(() => render());
+  if (E.mes !== '*' && !meses.includes(E.mes)) E.mes = '*';
+  const falta = (state.servIndex || []).filter(x => (E.mes === '*' || x.mes === E.mes) && !servCache.has(servKey(x.uf, x.mes)));
+  if (falta.length) Promise.all(falta.map(x => getServ(x.uf, x.mes))).then(() => render());
   const fila = montarFila(false), res = resolvidos(), nCi = Object.keys(state.cientes || {}).length;
   ui.fila = fila;
   const tot = acoesPendentes(fila), grupos = fila.filter(g => g.k !== 'aviso' && g.abertos.length).length, crit = fila[0].abertos.length;
@@ -2414,7 +2467,7 @@ function vErros() {
   const met = (rot, num, sub, act) => `<${act ? `button data-act="${act}"` : 'div'} class="fm${act && E.nivel === 'res' ? ' sel' : ''}"><div class="fm-l">${rot}</div><div class="fm-n">${num}</div><div class="fm-s">${sub}</div></${act ? 'button' : 'div'}>`;
   const topo = `<div class="fmets">${met('Ações pendentes', n0(tot), `${grupos} grupo(s) para resolver`)}${met('Críticos a decidir', n0(crit), 'afetam o recálculo')}${met('Resolvidos e ciente', n0(res.length + nCi), 'ver lista', 'errRes')}</div>
     <div class="bar"><span class="row">${chip('uf', '', 'MA + PI')}${chip('uf', 'MA', 'MA')}${chip('uf', 'PI', 'PI')}
-      ${meses.length ? `<select data-act-change="errMes">${meses.map(m => `<option value="${m}" ${m === E.mes ? 'selected' : ''}>Base de ${mesNome(m)}</option>`).join('')}</select>` : ''}</span>
+      ${meses.length ? `<select data-act-change="errMes"><option value="*" ${E.mes === '*' ? 'selected' : ''}>Todas as bases</option>${meses.map(m => `<option value="${m}" ${m === E.mes ? 'selected' : ''}>Base de ${mesNome(m)}</option>`).join('')}</select>` : ''}</span>
       <button class="btn btn-s btn-sm" data-act="filaExtrair">Extrair lista (.xlsx)</button></div>
     ${falta.length ? '<div class="alerta al-info">Abrindo a base de serviço…</div>' : ''}`;
   if (E.nivel === 'res') return topo + `<p><button class="lnk" data-act="errRes">← Voltar para a fila</button></p>` + vResolvidos(res) + vCientes();
@@ -2440,29 +2493,34 @@ function vGrupo(g) {
     if (g.k === 'div') b.push(...(it.id ? [`<button class="lnk" data-act="errAbrir" data-id="${it.id}">${E.aberto === it.id ? 'Fechar agentes' : 'Ver agentes'}</button>`] : []), `<button class="lnk" data-act="errBloco" data-b="${it.bloco}">Abrir Critérios</button>`);
     if (g.k === 'tabelas' && it.acao !== 'conferir') b.push(`<button class="lnk" data-act="errBloco" data-b="${it.bloco || ''}" data-sub="${it.sub || 'cri'}">Abrir tabela</button>`);
     if (g.k === 'cadastrar') b.push(`<button class="lnk" data-act="errCad" data-i="${i}">Cadastrar</button>`);
-    if ((g.k === 'completar' || (g.k === 'aviso' && it.r)) && podeEditarPes()) b.push(`<button class="lnk" data-act="pesEditar" data-uf="${it.uf}" data-id="${it.r.id}">Editar agente</button>`);
+    if ((g.k === 'completar' || (g.k === 'aviso' && it.r)) && podeEditarPes()) b.push(`<button class="lnk" data-act="pesEditar" data-uf="${it.uf}" data-id="${it.r.id}">Editar</button>`);
     if (g.k !== 'decidir' && it.nivel !== 'crit' && podeCiente()) b.push(ci(it) ? `<button class="lnk" data-act="cienteDesf" data-i="${i}">Desfazer ciente</button>` : `<button class="lnk" data-act="ciente" data-i="${i}">Ciente</button>`);
     return b.join(' · ');
   };
+  const un1 = (q, u) => +q === 1 ? S(u).replace(/ões$/, 'ão').replace(/s$/, '') : S(u);
+  const ocor = it => it.afeta === '' || it.afeta === undefined ? '<span class="hint">—</span>' : `${n0(it.afeta)} <span class="hint">${un1(it.afeta, it.un)}</span>`;
   const linhas = lst.map((it, i) => {
-    let h = `<tr class="r-${it.nivel}${ci(it) ? ' r-ci' : ''}"><td>${podeSel(it) ? `<input type="checkbox" data-act-change="filaSel" data-i="${i}" ${sel.has(i) ? 'checked' : ''} aria-label="Selecionar">` : ''}</td><td>${NIVEL_ROT[it.nivel]}</td><td>${it.uf || '—'}</td>
-      <td class="wrap">${esc(it.msg)}${ci(it) ? `<div class="hint">${quem(it)}</div>` : ''}</td><td class="num">${it.afeta === '' || it.afeta === undefined ? '' : n0(it.afeta) + ' <span class="hint">' + (it.un || '') + '</span>'}</td><td>${acoes(it, i)}</td></tr>`;
-    if (g.k === 'div' && E.aberto === it.id) {
+    const sub = [it.sub, E.mes === '*' && it.mes ? mesNome(it.mes) : ''].filter(Boolean).join(' · ');
+    let h = `<tr class="r-${it.nivel}${ci(it) ? ' r-ci' : ''}"><td>${podeSel(it) ? `<input type="checkbox" data-act-change="filaSel" data-i="${i}" ${sel.has(i) ? 'checked' : ''} aria-label="Selecionar">` : ''}</td>
+      <td><span class="pill p-${it.nivel}">${NIVEL_ROT[it.nivel]}</span></td><td><span class="uf-tag">${esc(ufTxt(it.uf))}</span></td><td>${esc(it.tabela || it.origem)}</td>
+      <td class="wrap">${esc(it.problema || it.msg)}${ci(it) ? `<div class="hint">${quem(it)}</div>` : ''}</td>
+      <td class="wrap"><span class="ref">${esc(it.ref || '—')}</span>${sub ? `<div class="hint">${esc(sub)}</div>` : ''}</td><td class="num">${ocor(it)}</td><td>${acoes(it, i)}</td></tr>`;
+    if (g.k === 'div' && E.aberto === it.id && it.agentes) {
       const ags = [...it.agentes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 100);
-      h += `<tr><td colspan="6" style="background:var(--bg)"><div class="hint" style="margin-bottom:4px">Agentes afetados (${n0(it.agentes.size)}):</div>${ags.map(([ai, q]) => { const t = it.M.dic.ag[ai]; return `<button class="lnk" data-act="errAg" data-uf="${it.uf}" data-tate="${esc(t)}">${esc(t)} (${q})</button>`; }).join(' · ')}</td></tr>`;
+      h += `<tr><td colspan="8" style="background:var(--bg)"><div class="hint" style="margin-bottom:4px">Agentes afetados (${n0(it.agentes.size)}):</div>${ags.map(([ai, q]) => { const t = it.M.dic.ag[ai]; return `<button class="lnk" data-act="errAg" data-uf="${it.uf}" data-tate="${esc(t)}">${esc(t)} (${q})</button>`; }).join(' · ')}</td></tr>`;
     }
     return h;
   }).join('');
-  const nSel = sel.size, temSel = lst.some(podeSel);
+  const selec = lst.map((it, i) => podeSel(it) ? i : -1).filter(i => i >= 0), nSel = sel.size, temSel = selec.length > 0, todos = temSel && selec.every(i => sel.has(i));
   const lote = !temSel ? '' : g.k === 'decidir'
     ? `<button class="btn btn-vd btn-sm" data-act="loteDecidir" data-sn="s" ${nSel ? '' : 'disabled'}>Conta (${nSel})</button> <button class="btn btn-s btn-sm" data-act="loteDecidir" data-sn="n" ${nSel ? '' : 'disabled'}>Não conta (${nSel})</button>`
     : `<button class="btn btn-s btn-sm" data-act="loteCiente" ${nSel ? '' : 'disabled'}>Marcar ciente (${nSel})</button>`;
   return `<div class="bar"><span class="row"><button class="lnk" data-act="filaVoltar">← Voltar para a fila</button><b style="margin-left:8px">${g.t}</b><span class="hint">${n0(g.abertos.length)} ${g.un} pendentes</span></span>
-      <span class="row">${temSel ? `<button class="lnk" data-act="filaTodos">${nSel ? 'Limpar seleção' : 'Selecionar todos'}</button>` : ''} ${lote}
-      ${g.itens.length > g.abertos.length ? `<button class="lnk" data-act="filaVerCi">${ver ? 'Esconder ciente' : 'Mostrar ciente'}</button>` : ''}</span></div>
+      <span class="row">${lote} ${g.itens.length > g.abertos.length ? `<button class="lnk" data-act="filaVerCi">${ver ? 'Esconder ciente' : 'Mostrar ciente'}</button>` : ''}</span></div>
     <p class="hint" style="margin:0 0 8px">${g.d}${g.k !== 'decidir' && g.k !== 'aviso' && g.abertos.some(x => x.nivel === 'crit') ? ' Itens CRÍTICOS não aceitam "Ciente": precisam ser corrigidos.' : ''}</p>
-    <div class="tbox"><table><thead><tr><th style="width:28px"></th><th>Nível</th><th>UF</th><th>O que é</th><th class="num">Afeta</th><th>Ação</th></tr></thead><tbody>
-      ${linhas || `<tr><td colspan="6" class="vazio">${g.abertos.length ? '' : 'Nada pendente neste grupo.'}</td></tr>`}</tbody></table></div>
+    <div class="tbox"><table class="tb-fila"><thead><tr><th style="width:30px">${temSel ? `<input type="checkbox" data-act-change="filaTodosCk" ${todos ? 'checked' : ''} aria-label="Marcar todos">` : ''}</th>
+      <th style="width:74px">Nível</th><th style="width:62px">UF</th><th style="width:150px">Tabela</th><th>Problema</th><th style="width:210px">Referência</th><th class="num" style="width:110px">Ocorrência</th><th style="width:170px">Ação</th></tr></thead><tbody>
+      ${linhas || `<tr><td colspan="8" class="vazio">${g.abertos.length ? '' : 'Nada pendente neste grupo.'}</td></tr>`}</tbody></table></div>
     ${(ver ? g.itens : g.abertos).length > 400 ? `<p class="hint">Mostrando 400 de ${n0((ver ? g.itens : g.abertos).length)}. Use o filtro de UF ou "Extrair lista".</p>` : ''}`;
 }
 
@@ -2489,10 +2547,10 @@ function loteDecidir(sn) {
   marcarEdicao('cri'); ui.err.sel = new Set(); salvar(); render(); toast(`${n0(it.length)} valor(es) incluído(s) como "${sn}". Já recalculado.`);
 }
 function filaExtrair() {
-  const rows = [['Grupo', 'Nível', 'Origem', 'UF', 'O que é', 'Afeta', 'Unidade', 'Situação']];
+  const rows = [['Grupo', 'Nível', 'UF', 'Tabela', 'Problema', 'Referência', 'Detalhe', 'Mês', 'Ocorrência', 'Unidade', 'Situação']];
   (ui.fila || []).forEach(g => g.itens.forEach(it => { const ks = it.keys || [it.key], c = it.nivel !== 'crit' && ks.every(ehCiente) ? state.cientes[ks[0]] : null;
-    rows.push([g.t, NIVEL_ROT[it.nivel], it.origem, it.uf || '', it.msg, it.afeta === '' || it.afeta === undefined ? '' : Number(it.afeta), it.un || '', c ? `Ciente · ${c.por || ''} · ${c.quando}` : 'Pendente']); }));
-  XLSX.write([{name: 'Fila de correção', bold: [0], widths: [34, 10, 16, 5, 90, 10, 10, 34], rows}], `Fila_de_correcao_${dataArq()}.xlsx`);
+    rows.push([g.t, NIVEL_ROT[it.nivel], ufTxt(it.uf), it.tabela || it.origem, it.problema || it.msg, it.ref || '', it.sub || '', it.mes ? mesNome(it.mes) : '', it.afeta === '' || it.afeta === undefined ? '' : Number(it.afeta), it.un || '', c ? `Ciente · ${c.por || ''} · ${c.quando}` : 'Pendente']); }));
+  XLSX.write([{name: 'Fila de correção', bold: [0], widths: [34, 10, 7, 22, 44, 36, 30, 10, 11, 11, 34], rows}], `Fila_de_correcao_${dataArq()}.xlsx`);
 }
 
 /* =====================================================================
@@ -2622,12 +2680,13 @@ function prepDesc(rows, nomeArq) {
 }
 function prepNeg(rows, nomeArq) {
   const {hi, c} = colsDe(rows, ['NOV_COD', 'SERV_VALIDO', 'RETORNO DE CAMPO'], 'Negociação');
-  const iC = c('NOV_COD'), iV = c('SERV_VALIDO'), iR = c('RETORNO DE CAMPO'), iD = c('DATA DA EXECUCAO'), iT = c('TIPO DE NOTA');
-  const ag = {}, meses = {}; let n = 0, naoNG = 0;
+  const iC = c('NOV_COD'), iV = c('SERV_VALIDO'), iR = c('RETORNO DE CAMPO'), iD = c('DATA DA EXECUCAO'), iT = c('TIPO DE NOTA'), iCid = c('CIDADE');
+  const ag = {}, meses = {}, ufCod = {}, ufDe = ufVotos(); let n = 0, naoNG = 0;
   rows.slice(hi + 1).forEach(r => {
     if (vazia(r)) return;
     if (iT >= 0 && S(r[iT]).trim() && NORM(r[iT]) !== 'NG') { naoNG++; return; }
-    const cod = codN(r[iC]) || '(VAZIO)', ym = iD >= 0 ? ymMes(r[iD]) : '', dia = ym ? (+S(r[iD]).trim().slice(8, 10) || 0) : 0;
+    const cod = codN(r[iC]) || '(VAZIO)'; if (iCid >= 0) votar(ufCod, cod, ufDe(r[iCid], ''));
+    const ym = iD >= 0 ? ymMes(r[iD]) : '', dia = ym ? (+S(r[iD]).trim().slice(8, 10) || 0) : 0;
     if (ym) meses[ym] = (meses[ym] || 0) + 1;
     const v = NORM(r[iV]), sv = v === 'S' ? 1 : v === 'N' ? 0 : 2, k = dia + '|' + S(r[iR]).trim() + '|' + sv;
     const g = ag[cod] || (ag[cod] = {}); g[k] = (g[k] || 0) + 1; n++;
@@ -2635,35 +2694,42 @@ function prepNeg(rows, nomeArq) {
   if (!n) throw new Error('Nenhum serviço de Negociação encontrado na planilha.');
   const agC = Object.fromEntries(Object.entries(ag).map(([cod, g]) => [cod, Object.entries(g).map(([k, q]) => { const [dia, ret, sv] = k.split('|'); return [+dia, ret, +sv, q]; })]));
   const mesArq = Object.entries(meses).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
-  const dados = {ag: agC, linhas: n, naoNG, outrosMeses: n - (meses[mesArq] || 0)};
+  const dados = {ag: agC, linhas: n, naoNG, outrosMeses: n - (meses[mesArq] || 0), ufCod};
   return {tipo: 'neg', nomeArq, mesArq, dados, resumo: resumoMD('neg', dados)};
 }
+function ufVotos() {                            // seccional e regional → UF, pela d_Pessoal
+  const sec = new Map(), reg = new Map(), pon = (m, k, uf) => { k = NORM(k); if (!k || SEM_INFO(k)) return; const u = m.get(k); m.set(k, u && u !== uf ? 'MA-PI' : uf); };
+  ['MA', 'PI'].forEach(uf => state.pessoal[uf].rows.forEach(r => { pon(sec, r.seccional, uf); pon(reg, r.regional, uf); }));
+  return (s, g) => { const a = sec.get(NORM(s)); if (a && a !== 'MA-PI') return a; const b = reg.get(NORM(g)); return b && b !== 'MA-PI' ? b : ''; };
+}
+function votar(alvo, cod, uf) { if (!uf) return; const u = alvo[cod]; alvo[cod] = u && u !== uf ? 'MA-PI' : uf; }
 function prepBdados(abas, nomeArq) {
   if (!abas.cnl && !abas.refat && !abas.rec) throw new Error('Não encontrei as abas CNL_Qnt, Refat ou Rec. Use o modelo da base do Bônus.');
-  const D = {partes: {}, cnl: {}, refat: {}, rec: {}, antigos: 0, outrosGrupos: 0, improc: 0, linhas: 0}, meses = {cnl: {}, refat: {}, rec: {}};
+  const D = {partes: {}, cnl: {}, refat: {}, rec: {}, antigos: 0, outrosGrupos: 0, improc: 0, linhas: 0, ufCod: {}}, meses = {cnl: {}, refat: {}, rec: {}}, ufDe = ufVotos();
+  const ufLinha = (rows, hi) => { const h = rows[hi].map(H), iS = h.indexOf('SECCIONAL'), iG = h.indexOf('REGIONAL'); return r => ufDe(iS >= 0 ? r[iS] : '', iG >= 0 ? r[iG] : ''); };
   const soma = (o, cod, q) => { o[cod] = (o[cod] || 0) + q; };
   const conta = (p, ym) => { if (ym) meses[p][ym] = (meses[p][ym] || 0) + 1; };
   if (abas.cnl) {
-    const {hi, c} = colsDe(abas.cnl, ['CONTAGEM'], 'Bônus (aba CNL_Qnt)'), iC = c('NOV_COD') >= 0 ? c('NOV_COD') : c('AGENTE'), iQ = c('CONTAGEM'), iG = c('GRUPOS_CNL'), iM = c('REFERENCIA');
+    const {hi, c} = colsDe(abas.cnl, ['CONTAGEM'], 'Bônus (aba CNL_Qnt)'), uL = ufLinha(abas.cnl, hi), iC = c('NOV_COD') >= 0 ? c('NOV_COD') : c('AGENTE'), iQ = c('CONTAGEM'), iG = c('GRUPOS_CNL'), iM = c('REFERENCIA');
     abas.cnl.slice(hi + 1).forEach(r => { if (vazia(r)) return; const g = iG >= 0 ? NORM(r[iG]) : '';
       if (g && !['MEDICAO', 'GESTAO'].includes(g)) { D.outrosGrupos++; return; }
-      soma(D.cnl, codN(r[iC]) || '(VAZIO)', numZ(r[iQ])); conta('cnl', ymMes(r[iM])); D.linhas++; });
+      const cc = codN(r[iC]) || '(VAZIO)'; soma(D.cnl, cc, numZ(r[iQ])); votar(D.ufCod, cc, uL(r)); conta('cnl', ymMes(r[iM])); D.linhas++; });
     D.partes.cnl = true;
   }
   if (abas.refat) {
-    const {hi, c} = colsDe(abas.refat, ['QTD_REFAT'], 'Bônus (aba Refat)'), iC = c('NOV_COD') >= 0 ? c('NOV_COD') : c('AGENTE'), iQ = c('QTD_REFAT'), iA = c('ANALISE'), iMR = c('MES_REFATURAMENTO'), iRf = c('MES_REFERENCIA');
+    const {hi, c} = colsDe(abas.refat, ['QTD_REFAT'], 'Bônus (aba Refat)'), uL = ufLinha(abas.refat, hi), iC = c('NOV_COD') >= 0 ? c('NOV_COD') : c('AGENTE'), iQ = c('QTD_REFAT'), iA = c('ANALISE'), iMR = c('MES_REFATURAMENTO'), iRf = c('MES_REFERENCIA');
     abas.refat.slice(hi + 1).forEach(r => { if (vazia(r)) return;
       if (iA >= 0 && S(r[iA]).trim() && NORM(r[iA]) !== 'PROCEDENTE') { D.improc++; return; }
       const mr = ymMes(r[iMR]), rf = ymMes(r[iRf]);
       if (mr && rf && rf < somaMes(mr, -12)) D.antigos++;
-      soma(D.refat, codN(r[iC]) || '(VAZIO)', numZ(r[iQ])); conta('refat', mr); D.linhas++; });
+      const cc = codN(r[iC]) || '(VAZIO)'; soma(D.refat, cc, numZ(r[iQ])); votar(D.ufCod, cc, uL(r)); conta('refat', mr); D.linhas++; });
     D.partes.refat = true;
   }
   if (abas.rec) {
-    const {hi, c} = colsDe(abas.rec, ['QNT_RECLAMACAO'], 'Bônus (aba Rec)'), iC = c('NOV_COD') >= 0 ? c('NOV_COD') : c('AGENTE'), iQ = c('QNT_RECLAMACAO'), iA = c('ANALISE'), iM = c('MES_REFERENCIA');
+    const {hi, c} = colsDe(abas.rec, ['QNT_RECLAMACAO'], 'Bônus (aba Rec)'), uL = ufLinha(abas.rec, hi), iC = c('NOV_COD') >= 0 ? c('NOV_COD') : c('AGENTE'), iQ = c('QNT_RECLAMACAO'), iA = c('ANALISE'), iM = c('MES_REFERENCIA');
     abas.rec.slice(hi + 1).forEach(r => { if (vazia(r)) return;
       if (iA >= 0 && S(r[iA]).trim() && NORM(r[iA]) !== 'PROCEDENTE') { D.improc++; return; }
-      soma(D.rec, codN(r[iC]) || '(VAZIO)', numZ(r[iQ])); conta('rec', ymMes(r[iM])); D.linhas++; });
+      const cc = codN(r[iC]) || '(VAZIO)'; soma(D.rec, cc, numZ(r[iQ])); votar(D.ufCod, cc, uL(r)); conta('rec', ymMes(r[iM])); D.linhas++; });
     D.partes.rec = true;
   }
   const top = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
@@ -2761,11 +2827,11 @@ function mdColetar(mes, add) {
   const N = mdDe('neg', mes);
   if (N) {
     mesDif('neg', N);
-    Object.entries(N.ag).forEach(([c, l]) => { if (!cod.has(c)) add({nivel: 'alert', origem: 'Negociação', uf: '', msg: c === '(VAZIO)' ? 'Negociação: serviços sem código do agente' : `Código ${c} (Negociação) não está na d_Pessoal`, afeta: l.reduce((s, x) => s + x[3], 0), un: 'serviços', acao: c === '(VAZIO)' ? 'conferir' : 'cadastrar', pessoa: {cod: c}}); });
+    Object.entries(N.ag).forEach(([c, l]) => { if (!cod.has(c)) add({nivel: 'alert', origem: 'Negociação', uf: ufDoCodigo(c, N), msg: c === '(VAZIO)' ? 'Negociação: serviços sem código do agente' : `Código ${c} (Negociação) não está na d_Pessoal`, afeta: l.reduce((s, x) => s + x[3], 0), un: 'serviços', acao: c === '(VAZIO)' ? 'conferir' : 'cadastrar', pessoa: {cod: c}}); });
     ['MA', 'PI'].forEach(uf => {
       const A = negAnalise(uf, mes); if (!A || !A.porTate.size && !A.semTate.length) return;
       if (A.peso === null) add({nivel: 'alert', origem: 'Negociação', uf, msg: `NG sem peso na A2 (${uf}): pontos da Negociação ficam zerados`, afeta: '', acao: 'abrir', bloco: 'A2', sub: 'cri'});
-      A.semTate.forEach(c => add({nivel: 'alert', origem: 'Negociação', uf, msg: `Código ${c} está na d_Pessoal sem Matrícula TATE: a Negociação dele não entra`, afeta: '', acao: 'conferir'}));
+      A.semTate.forEach(c => add({nivel: 'alert', origem: 'Negociação', uf, msg: `Código ${c} está na d_Pessoal sem Matrícula TATE: a Negociação dele não entra`, afeta: 1, un: 'agente', acao: 'conferir'}));
       A.pend.forEach(g => add({nivel: 'crit', origem: 'Negociação', uf, msg: `Retorno "${g.valor || '(sem retorno)'}" fora da tabela (NG) · ${mesNome(mes)}`, afeta: g.serv, un: 'serviços', acao: 'decidir', kind: 'Retorno', valor: g.valor}));
       A.div.forEach(g => add({nivel: 'alert', origem: 'Negociação', uf, msg: `NG · Retorno "${g.valor}": tabela ${g.v ? 's' : 'n'} × sistema ${g.sv ? 's' : 'n'} · ${mesNome(mes)}`, afeta: g.serv, un: 'serviços', acao: 'div', bloco: 'B11'}));
       if (A.sv2) add({nivel: 'aten', origem: 'Negociação', uf, msg: 'Negociação: SERV_VALIDO diferente de s/n', afeta: A.sv2, un: 'serviços', acao: ''});
@@ -2774,8 +2840,9 @@ function mdColetar(mes, add) {
   const B = mdDe('bdados', mes);
   if (B) {
     mesDif('bdados', B);
-    const cs = {}; ['cnl', 'refat', 'rec'].forEach(p => Object.keys(B[p] || {}).forEach(c => { if (!cod.has(c)) cs[c] = (cs[c] || 0) + 1; }));
-    Object.keys(cs).forEach(c => add({nivel: 'alert', origem: 'Bônus do mês', uf: '', msg: c === '(VAZIO)' ? 'Bônus do mês: linhas sem código do agente' : `Código ${c} (Bônus do mês) não está na d_Pessoal`, afeta: '', acao: c === '(VAZIO)' ? 'conferir' : 'cadastrar', pessoa: {cod: c}}));
+    const cs = {}, abas = {}, NA = {cnl: 'CNL', refat: 'Refat', rec: 'Rec'};
+    ['cnl', 'refat', 'rec'].forEach(p => Object.entries(B[p] || {}).forEach(([c, q]) => { if (!cod.has(c)) { cs[c] = (cs[c] || 0) + q; (abas[c] = abas[c] || []).push(NA[p]); } }));
+    Object.keys(cs).forEach(c => add({nivel: 'alert', origem: 'Bônus do mês', uf: c === '(VAZIO)' ? '' : ufDoCodigo(c, B), msg: c === '(VAZIO)' ? 'Bônus do mês: linhas sem código do agente' : `Código ${c} (Bônus do mês) não está na d_Pessoal`, afeta: cs[c], un: 'ocorrências', partes: (abas[c].length > 1 ? 'abas ' : 'aba ') + abas[c].join(' e '), acao: c === '(VAZIO)' ? 'conferir' : 'cadastrar', pessoa: {cod: c}}));
     if (B.antigos) add({nivel: 'aten', origem: 'Bônus do mês', uf: '', msg: 'Refaturamento com mês de referência antigo (mais de 12 meses); conta pelo mês do refaturamento', afeta: B.antigos, un: 'linhas', acao: ''});
     if (B.outrosGrupos) add({nivel: 'aten', origem: 'Bônus do mês', uf: '', msg: 'CNL fora de MEDIÇÃO e GESTÃO: não conta', afeta: B.outrosGrupos, un: 'linhas', acao: ''});
     if (B.improc) add({nivel: 'aten', origem: 'Bônus do mês', uf: '', msg: 'Refaturamento/Reclamação não PROCEDENTE: não conta', afeta: B.improc, un: 'linhas', acao: ''});
@@ -2783,9 +2850,9 @@ function mdColetar(mes, add) {
   const Dd = mdDe('desc', mes);
   if (Dd) Dd.rows.forEach(r => {
     const P = tate.get(r.tate), soma = Math.min(r.it.reduce((s, x) => s + x, 0), 1);
-    if (!P) { add({nivel: 'alert', origem: 'Descontos', uf: r.est || '', msg: `TATE ${r.tate} (Descontos) não está na d_Pessoal`, afeta: '', acao: 'cadastrar', pessoa: {tate: r.tate}}); return; }
-    if (r.est && r.est !== P.uf) add({nivel: 'alert', origem: 'Descontos', uf: P.uf, msg: `TATE ${r.tate}: ESTADO ${r.est} na planilha de Descontos e ${P.uf} na d_Pessoal`, afeta: '', acao: 'conferir'});
-    if (Math.abs(soma - r.tot) > 1e-6) add({nivel: 'alert', origem: 'Descontos', uf: P.uf, msg: `TATE ${r.tate}: Total_Desc ${pct(r.tot)} diferente da soma dos itens ${pct(soma)} (vale o da planilha)`, afeta: '', acao: 'conferir'});
+    if (!P) { add({nivel: 'alert', origem: 'Descontos', uf: r.est || '', msg: `TATE ${r.tate} (Descontos) não está na d_Pessoal`, afeta: 1, un: 'agente', acao: 'cadastrar', pessoa: {tate: r.tate}}); return; }
+    if (r.est && r.est !== P.uf) add({nivel: 'alert', origem: 'Descontos', uf: P.uf, msg: `TATE ${r.tate}: ESTADO ${r.est} na planilha de Descontos e ${P.uf} na d_Pessoal`, afeta: 1, un: 'agente', acao: 'conferir'});
+    if (Math.abs(soma - r.tot) > 1e-6) add({nivel: 'alert', origem: 'Descontos', uf: P.uf, msg: `TATE ${r.tate}: Total_Desc ${pct(r.tot)} diferente da soma dos itens ${pct(soma)} (vale o da planilha)`, afeta: 1, un: 'agente', acao: 'conferir'});
   });
 }
 const mdIssuesMes = (t, mes) => { const out = []; const add = o => { if ((t === 'neg' && o.origem === 'Negociação') || (t === 'bdados' && o.origem === 'Bônus do mês') || (t === 'desc' && o.origem === 'Descontos')) out.push(o); }; mdColetar(mes, add); return out; };
@@ -3388,6 +3455,8 @@ document.addEventListener('change', async e => {
   }
   if (d.actChange === 'errMes') { ui.err.mes = t.value; ui.err.aberto = null; ui.err.sel = new Set(); render(); return; }
   if (d.actChange === 'wizMes') { mesAviso(); return; }
+  if (d.actChange === 'filaTodosCk') { const g = (ui.fila || []).find(x => x.k === ui.err.grupo); ui.err.sel = new Set();
+    if (t.checked) (ui.errLista || []).forEach((it, i) => { if (g && (g.k === 'decidir' || (podeCiente() && it.nivel !== 'crit' && !(it.keys || [it.key]).every(ehCiente)))) ui.err.sel.add(i); }); render(); return; }
   if (d.actChange === 'filaSel') { const i = +d.i; if (t.checked) ui.err.sel.add(i); else ui.err.sel.delete(i); render(); return; }
   if (d.actChange === 'pp') { ui.pp[d.f] = t.value; ui.pp.pg = 0; render(); return; }
   if (d.actChange === 'dias' && podeEditar()) { const v = String(t.value).trim(); if (v === '') delete state.dias[d.k]; else { const n = toNum(v); if (isNaN(n) || n <= 0 || n > DIAS_MES) { toast('Informe os dias trabalhados, de 0 a 21,5 (ex.: 10,75).', true); render(); return; } state.dias[d.k] = n; } salvar(); render(); return; }
