@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-HKDFo4Fzvi6I2YY0GlYww9JM3HXLbHdjqOj5D6n6dGw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-UFBYojFchOjkuDZG77e6Hje4rJApV6hg+BQa1HUcNb4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>Campanha Operacional e Administrativa - CENEGED MA/PI</title>
@@ -167,6 +167,7 @@ select:focus,input:focus{outline:none;border-color:var(--vm)}
 .btn-perigo{background:#A32D2D;color:#fff;border:none}
 .fc-x{display:block;margin-top:6px;color:#A32D2D;font-size:12px}
 .lnk.perigo-l{color:#A32D2D}
+.online-cnt{background:var(--vd-cl);color:#3B6D11;border:1px solid #c0dd97;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer;margin-right:10px;font-family:inherit}
 .fld.campo-er input,.fld.campo-er select{background:#FCEBEB;border-color:#E24B4A;color:#501313}
 .fld.campo-av input,.fld.campo-av select{background:#E6F1FB;border-color:#85B7EB;color:#042C53}
 .campo-ms{display:none;font-size:11px;margin-top:2px;font-weight:400}.fld.campo-er .campo-ms{display:block;color:#A32D2D}.fld.campo-av .campo-ms{display:block;color:#185FA5}
@@ -2672,6 +2673,7 @@ function sbLeitor() {
 /* ---------- usuário logado, senha, saída ---------- */
 function marcarAtividade() { localStorage.setItem('campanha_ultima_atividade', String(Date.now())); }
 async function sair(inativo) {
+  try { if (EU && presOk) await sb.from('presenca').delete().eq('usuario', EU.id); } catch (e) {}   // some da lista de online na hora
   try { await sb.auth.signOut(); } catch (e) {}
   localStorage.removeItem('campanha_ultima_atividade');
   location.replace('index.html' + (inativo ? '#inativo' : ''));
@@ -2684,6 +2686,43 @@ function montarUsuario() {
   const bu = document.querySelector('.sb-item[data-view="usuarios"]'); if (bu) bu.style.display = ehAdmin() ? '' : 'none';
   const sg = $('#secGestao'); if (sg) sg.style.display = ehAdmin() ? '' : 'none';
   $('#hdrInfo').lastChild.textContent = 'Acesso protegido · ' + PAPEL_NOME[EU.papel];
+  if (ehAdmin() && !$('#onlineCnt')) $('#hdrInfo').insertAdjacentHTML('afterbegin', '<button id="onlineCnt" class="online-cnt" data-view="usuarios" title="Quem está online" style="display:none"></button>');
+}
+
+/* ---------- presença: quem está online (sinal a cada 1 min; lista só para o Admin) ---------- */
+let presOk = true, online = null;
+async function presencaEnviar(inicio) {
+  if (!presOk || !EU) return;
+  const ult = Number(localStorage.getItem('campanha_ultima_atividade')) || Date.now();
+  const row = {usuario: EU.id, aba: String(ui.view || '').slice(0, 20), parado_seg: Math.max(0, Math.round((Date.now() - ult) / 1000))};
+  try {
+    if (inicio) await sb.from('presenca').delete().eq('usuario', EU.id);    // nova sessão: "online desde" recomeça
+    const {error} = await sb.from('presenca').upsert(row, {onConflict: 'usuario'});
+    if (error) { presOk = false; console.info('Quem está online: desligado até rodar o script 03_presenca.sql no Supabase.'); }
+  } catch (e) {}
+}
+async function carregarOnline() {
+  if (!ehAdmin() || !presOk) return;
+  const {data, error} = await sb.rpc('quem_esta_online');
+  online = error ? null : data || []; desenharOnline();
+}
+const tempoDesde = t => { const m = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000)); return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : `há ${Math.floor(m / 60)} h ${m % 60} min`; };
+function htmlOnline() {
+  if (!presOk) return '<div class="alerta al-info">Quem está online: rode o script <b>03_presenca.sql</b> no Supabase para ligar.</div>';
+  if (!online) return '<p class="hint">Carregando quem está online…</p>';
+  return `<div class="tbox"><table><thead><tr><th>Nome</th><th>Perfil</th><th>Onde está</th><th>Situação</th><th>Online desde</th></tr></thead><tbody>
+    ${online.map(o => `<tr><td>${esc(o.nome || o.email)}${o.email === EU.email ? ' <span class="hint">(você)</span>' : ''}</td><td>${PAPEL_NOME[o.papel] || esc(o.papel || '')}</td><td>${esc(VIEWS[o.aba] || o.aba || '—')}</td>
+      <td>${o.parado_seg < 300 ? '<span class="pill p-ok">ativo</span>' : `<span class="pill p-cz">parado há ${Math.round(o.parado_seg / 60)} min</span>`}</td><td>${dtBR(o.desde)} <span class="hint">(${tempoDesde(o.desde)})</span></td></tr>`).join('') || '<tr><td colspan="5" class="vazio">Ninguém online agora.</td></tr>'}
+  </tbody></table></div><p class="hint">Atualiza a cada 1 minuto. Conta como online quem está com o painel aberto e mandou sinal nos últimos 2 minutos. "Parado" = sem clique ou tecla há mais de 5 minutos.</p>`;
+}
+function desenharOnline() {
+  const el = $('#onlineCnt'); if (el) { el.style.display = online ? '' : 'none'; if (online) el.textContent = `● ${online.length} online`; }
+  const box = $('#onlineBox'); if (box) box.innerHTML = htmlOnline();      // atualiza só o quadro, sem atrapalhar quem edita usuários
+}
+function iniciarPresenca() {
+  presencaEnviar(true).then(carregarOnline);
+  setInterval(() => presencaEnviar().then(carregarOnline), 60000);
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-view]')) setTimeout(() => presencaEnviar(), 400); });
 }
 function formSenha() {
   modal(`<h3>Trocar senha</h3><div class="mgrid"><label class="fld">Nova senha (mínimo 8)<input type="password" id="ns1" autocomplete="new-password"></label><label class="fld">Repita<input type="password" id="ns2" autocomplete="new-password"></label></div>
@@ -2712,7 +2751,9 @@ function vUsuarios() {
   if (!usuarios) { carregarUsuarios(); return '<div class="msg-apuracao">Carregando usuários…</div>'; }
   const opt = (lst, v) => lst.map(([k, l]) => `<option value="${esc(k)}" ${k === (v || '') ? 'selected' : ''}>${esc(l)}</option>`).join('');
   const email = id => (usuarios.find(x => x.id === id) || {}).email || '—';
-  return `<div class="alerta al-info"><span>ℹ</span><span><b>Para incluir alguém:</b> Supabase → Authentication → Users → <b>Invite user</b> (e-mail da pessoa). Ela recebe o link e cria a senha. Depois, aqui, escolha o perfil e marque <b>Ativo</b>. Usuário novo entra bloqueado.</span></div>
+  return `<div class="sec">Quem está online agora</div><div id="onlineBox">${htmlOnline()}</div>
+  <div class="sec" style="margin-top:1rem">Usuários</div>
+  <div class="alerta al-info"><span>ℹ</span><span><b>Para incluir alguém:</b> Supabase → Authentication → Users → <b>Add user → Create new user</b>, com e-mail, senha provisória e <b>Auto Confirm</b> marcado. Depois, aqui, escolha o perfil e marque <b>Ativo</b>. Peça à pessoa para trocar a senha no primeiro acesso. Usuário novo entra bloqueado.</span></div>
   <div class="tbox"><table><thead><tr><th>E-mail</th><th>Nome</th><th>Perfil</th><th>UF</th><th>Regional (Gestor)</th><th>Ativo</th><th></th></tr></thead><tbody>
   ${usuarios.map(u => { const eu = u.id === EU.id, dis = eu ? 'disabled' : '';
     return `<tr><td>${esc(u.email)}</td><td><input id="u_nome_${u.id}" value="${esc(u.nome)}" ${dis} style="width:160px"></td>
@@ -2770,7 +2811,7 @@ async function iniciarNuvem() {
   finally { loading(false); }
   if (!podeEditar()) ui.view = 'painel';
   if (EU.papel === 'gestor' && EU.uf) ui.pp.uf = EU.uf;
-  montarUsuario(); render();
+  montarUsuario(); render(); iniciarPresenca();
 }
 
 /* =====================================================================
