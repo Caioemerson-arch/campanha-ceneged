@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-mg57EgoTH2oRrEAcay2OVQW2oxB+iHNKxUkAo/nehxA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-RreAZvX/mlM9ETWT1YBiIdliSVClcGBnIgSE6Re4P9A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>Campanha Operacional e Administrativa - CENEGED MA/PI</title>
@@ -167,6 +167,9 @@ select:focus,input:focus{outline:none;border-color:var(--vm)}
 .btn-perigo{background:#A32D2D;color:#fff;border:none}
 .fc-x{display:block;margin-top:6px;color:#A32D2D;font-size:12px}
 .lnk.perigo-l{color:#A32D2D}
+.fld.campo-er input,.fld.campo-er select{background:#FCEBEB;border-color:#E24B4A;color:#501313}
+.fld.campo-av input,.fld.campo-av select{background:#E6F1FB;border-color:#85B7EB;color:#042C53}
+.campo-ms{display:none;font-size:11px;margin-top:2px;font-weight:400}.fld.campo-er .campo-ms{display:block;color:#A32D2D}.fld.campo-av .campo-ms{display:block;color:#185FA5}
 .fmets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
 .fm{background:var(--br);border:1px solid var(--bd);border-radius:var(--r2);padding:10px 12px;text-align:left;font-family:inherit}
 button.fm{cursor:pointer}button.fm:hover,.fm.sel{border-color:var(--pt)}
@@ -2202,19 +2205,57 @@ function pesMenuHtml(uf) {
     <button data-act="hist" data-uf="${uf}" data-id="${r.id}">🕘 Histórico</button></div>`;
 }
 
+/* campos com pendência na edição: vermelho claro (CRÍTICO/ALERTA) e azul claro (ATENÇÃO, só aviso) */
+const ROT_PARA_CAMPO = {nome: 'nome', status: 'status', 'função': 'funcao', setor: 'setor', seccional: 'seccional', regional: 'regional'};
+function camposComPendencia(uf, r) {
+  const out = {}, porRot = Object.fromEntries(PES_COLS.map(([k, l]) => [NORM(l), k]));
+  const marca = (k, nivel, msg, vazio) => { if (!k) return; const tipo = nivel === 'aten' ? 'av' : 'er'; const o = out[k];
+    if (!o || (o.tipo === 'av' && tipo === 'er')) out[k] = {tipo, msgs: [msg], vazio}; else if (o.tipo === tipo) o.msgs.push(msg); };
+  issuesPessoal(uf).filter(i => i.r === r).forEach(i => {
+    if (i.nivel !== 'crit' && ehCiente(chavePesIss(uf, i))) return;          // ciente na fila: não colore
+    const m = i.msg, rot = NIVEL_ROT[i.nivel];
+    if (/^Matrícula TATE repetida/.test(m)) marca('tate', i.nivel, `${rot}: TATE repetida em outro agente`);
+    else if (/^Matrícula CNG repetida/.test(m)) marca('cng', i.nivel, `${rot}: CNG repetida em outro agente`);
+    else if (/^Sem Matrícula TATE/.test(m)) marca('tate', i.nivel, `${rot}: sem Matrícula TATE`, true);
+    else if (/^Matrícula TATE sem dado/.test(m)) marca('tate', i.nivel, `${rot}: TATE sem dado`, true);
+    else if (/^Dado ausente: /.test(m)) m.replace(/^Dado ausente: /, '').split(', ').forEach(l => marca(ROT_PARA_CAMPO[l.toLowerCase()], i.nivel, `${rot}: dado ausente`, true));
+    else if (/^Matrícula TATE fora do padrão/.test(m)) marca('tate', i.nivel, `${rot}: TATE fora do padrão (só aviso)`);
+    else if (/^Matrícula CNG fora do padrão/.test(m)) marca('cng', i.nivel, `${rot}: CNG fora do padrão (só aviso)`);
+    else if (/^Status com grafia diferente/.test(m)) marca('status', i.nivel, `${rot}: grafia diferente da lista (só aviso)`);
+    else if (/^Espaço sobrando: /.test(m)) m.replace(/^Espaço sobrando: /, '').split(', ').forEach(l => marca(porRot[NORM(l)], i.nivel, `${rot}: espaço sobrando no início ou no fim (só aviso)`));
+    else if (/^Edição manual mantida/.test(m)) PES_COLS.forEach(([k, l]) => { if (m.includes(l + ' (planilha:')) marca(k, i.nivel, `${rot}: planilha traz outro valor (só aviso)`); });
+  });
+  return out;
+}
+function resumoPendCampos() {
+  const er = document.querySelectorAll('#modal .fld.campo-er').length, av = document.querySelectorAll('#modal .fld.campo-av').length, el = $('#pendCampos'); if (!el) return;
+  el.style.display = er || av ? '' : 'none';
+  el.className = 'alerta ' + (er ? 'al-crit' : 'al-info');
+  el.textContent = [er ? `${er} campo(s) para corrigir` : '', av ? `${av} aviso(s) de formato` : ''].filter(Boolean).join(' · ');
+}
+document.addEventListener('input', e => {
+  const t = e.target, f = t.closest && t.closest('#modal .fld[data-hl]'); if (!f) return;
+  const resolvido = t.value !== f.dataset.orig && (f.dataset.vazio !== '1' || (t.value.trim() && !TATE_PLACEHOLDER(t.value)));
+  f.classList.toggle('campo-' + f.dataset.hl, !resolvido); resumoPendCampos();
+});
+document.addEventListener('change', e => { const t = e.target; if (t.tagName === 'SELECT' && t.closest('#modal .fld[data-hl]')) t.dispatchEvent(new Event('input', {bubbles: true})); });
+
 function formEditarPessoa(uf, id) {
   if (!podeEditarPes()) { toast('Edição permitida a Admin e Operador.', true); return; }
   const r = state.pessoal[uf].rows.find(x => x.id === id); if (!r) return;
-  const ed = new Set(camposEditados(r));
+  const ed = new Set(camposEditados(r)), pend = camposComPendencia(uf, r);
   const campo = ([k, l]) => {
     const v = S(r[k]);
     const inp = k === 'status'
       ? `<select id="e_${k}">${(STATUS_LISTA.includes(v) ? STATUS_LISTA : [v, ...STATUS_LISTA]).map(s => `<option ${s === v ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>`
       : `<input id="e_${k}" value="${esc(v)}" autocomplete="off">`;
     const trava = ed.has(k) ? `<span class="hint" style="display:block;margin-top:2px">🔒 Editado à mão: a planilha não altera${r.planilha && r.planilha[k] !== undefined && S(r.planilha[k]) !== v ? ` (planilha traz "${esc(r.planilha[k])}")` : ''} · <label style="display:inline"><input type="checkbox" id="lib_${k}"> voltar a seguir a planilha</label></span>` : '';
-    return `<label class="fld">${l}${k === 'tate' || k === 'nome' ? ' *' : ''}${inp}${trava}</label>`;
+    const pc = pend[k], hl = pc ? ` campo-${pc.tipo}" data-hl="${pc.tipo}" data-orig="${esc(v)}" data-vazio="${pc.vazio ? 1 : 0}` : '';
+    return `<label class="fld${hl}">${l}${k === 'tate' || k === 'nome' ? ' *' : ''}${inp}${pc ? `<span class="campo-ms">${esc([...new Set(pc.msgs)].join(' · '))}</span>` : ''}${trava}</label>`;
   };
-  modal(`<h3>Editar agente · d_Pessoal ${uf}</h3><p class="hint">${esc(r.nome)} · TATE ${esc(r.tate) || '—'}</p>
+  const nEr = Object.values(pend).filter(x => x.tipo === 'er').length, nAv = Object.values(pend).filter(x => x.tipo === 'av').length;
+  modal(`<h3>Editar agente · d_Pessoal ${uf}</h3><p class="hint">${esc(r.nome)} · TATE ${esc(r.tate) || '—'}${r.ausente ? ' · <span class="pill p-aten">Não veio na última carga</span>' : ''}</p>
+    <div id="pendCampos" class="alerta ${nEr ? 'al-crit' : 'al-info'}" style="margin-top:8px;${nEr || nAv ? '' : 'display:none'}">${[nEr ? `${nEr} campo(s) para corrigir` : '', nAv ? `${nAv} aviso(s) de formato` : ''].filter(Boolean).join(' · ')}</div>
     <div class="mgrid" style="margin-top:8px">${PES_COLS.map(campo).join('')}</div>
     <p class="hint" style="margin-top:8px">O valor é gravado exatamente como digitado. Campos alterados aqui <b>prevalecem sobre a planilha</b> nas próximas cargas.<br>
     ⚠ <b>Matrícula TATE</b> é a ligação com a base de serviço: se mudar, os serviços só voltam a ser encontrados quando a nova TATE vier na base.</p>
