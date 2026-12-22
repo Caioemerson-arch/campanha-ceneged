@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-ABSv4g0PuhrqlnGHneOO/MaoHUE341ySBQQJ/U9XfQA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-Sa1BjzkxYkslhSMlB6quCSjP+gY72YF+emQihRvEYt4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>Campanha Operacional e Administrativa - CENEGED MA/PI</title>
@@ -1185,7 +1185,7 @@ function avaliarBonus(uf, p, faixa, dados) {
   if (!dados) return {aplica: true, pend: true, pct: 0};
   const b = state.bonus, reg = REG_ALIAS(p.regional);
   const m1 = b.D1.find(r => r.uf === uf && REG_ALIAS(r.chave) === reg);
-  const lim = d => faixa ? b[d].find(r => r.uf === uf && S(r.chave) === S(faixa.faixa)) : null;
+  const lim = d => faixa ? b[d].find(r => r.uf === uf && S(r.chave) === S(faixa.faixa)) : b[d].find(r => r.uf === uf);   // sem faixa: avalia pela 1ª faixa só para mostrar (produtividade 0)
   const d1 = m1 && isNum(dados.cnlPct) ? dados.cnlPct <= toNum(m1.valor) : null;
   const l2 = lim('D2'), l3 = lim('D3');
   const d2 = l2 && isNum(dados.refat) ? toNum(dados.refat) <= toNum(l2.valor) : null;
@@ -1198,12 +1198,13 @@ function avaliarBonus(uf, p, faixa, dados) {
 function apurar(M) {
   const R = calcularServico(M), d = M.dic, c = M.col, n = M.n;
   const sisS = d.valSis.map(v => NORM(v) === 'S'), bk = d.setor.map(bucketServ), perU = d.per.map(p => NORM(p) === 'U'), ngT = d.tipo.map(t => NORM(t) === 'NG');
+  const leitT = d.tipo.map(t => NORM(t) === 'LEITURA');
   const ag = new Map();
   for (let i = 0; i < n; i++) {
     const ai = c.ag[i]; let A = ag.get(ai);
     if (!A) { A = {pts: 0, serv: 0, leit: 0, b: Object.fromEntries(BUCKETS.map(([k]) => [k, [0, 0]])), dias: new Float64Array(32)}; ag.set(ai, A); }
     if (ngT[c.tipo[i]] || bk[c.setor[i]] === 'N') continue;     // Negociação da base A1: agente fica, serviço não conta (vem da base própria)
-    if (bk[c.setor[i]] === 'L') A.leit += c.cnt[i];             // total de leituras do mês, sem distinção de validade (D1 CNL%)
+    if (leitT[c.tipo[i]]) A.leit += c.cnt[i];                    // D1 CNL%: só serviços do tipo LEITURA, sem distinção de validade (22/12)
     if (!sisS[c.valSis[i]]) continue;
     const ps = c.ptsSis[i], p = isNaN(ps) ? 0 : ps, cnt = c.cnt[i], b = bk[c.setor[i]];
     const k = b === 'N' || b === 'O' ? b : b + (perU[c.per[i]] ? 'U' : 'R');
@@ -1220,14 +1221,15 @@ function apurar(M) {
     const {faixa, prox} = faixaDe(M.uf, A.pts), prod = faixa ? A.pts * toNum(faixa.fator) : 0;
     const desc = dadosDesconto(M.uf, M.mes, tate), dPct = desc && isNum(desc.pct) ? toNum(desc.pct) : null;
     const dR = prod * (dPct || 0), saldo = prod - dR;
-    const bon = avaliarBonus(M.uf, p, faixa, dadosBonus(M.uf, M.mes, tate, A, p)), bR = saldo * bon.pct;
+    const bdD = dadosBonus(M.uf, M.mes, tate, A, p);
+    const bon = bonusFinal(M.uf, M.mes, tate, avaliarBonus(M.uf, p, faixa, bdD)), bR = saldo * bon.pct;
     const ptsProj = dias > 0 ? Math.max(A.pts, A.pts / dias * DIAS_MES) : A.pts, fp = faixaDe(M.uf, ptsProj).faixa;
     const prodProj = fp ? ptsProj * toNum(fp.fator) : 0;
     const recalc = (RA ? RA.pontos : 0) + (NGa ? NGa.rc : 0);
     rows.push({uf: M.uf, mes: M.mes, tate, cod: p ? p.cod : base.cod, nome: p ? p.nome : base.nome, cng: p ? p.cng : base.cng,
       funcao: p ? S(p.funcao) : '(fora da d_Pessoal)', regional: p ? S(p.regional) : '(fora da d_Pessoal)', seccional: p ? S(p.seccional) : '(fora da d_Pessoal)',
       setorCad: p ? S(p.setor) : '', grupo: p ? SETOR_GRUPO(p.setor) : 'Outros', status: p ? S(p.status) : '', p, fora: !p, leit: !!(p && ehLeiturista(p.funcao)),
-      pts: A.pts, serv: A.serv, b: A.b, porDia: A.dias, recalc, pend: (RA ? RA.pend : 0) + (NGa ? NGa.pend : 0), div: Math.abs(recalc - A.pts) > 0.005, leitTot: A.leit || 0,
+      pts: A.pts, serv: A.serv, b: A.b, porDia: A.dias, recalc, pend: (RA ? RA.pend : 0) + (NGa ? NGa.pend : 0), div: Math.abs(recalc - A.pts) > 0.005, leitTot: A.leit || 0, bd: bdD,
       faixa, prox, falta: prox ? toNum(prox.qtd) - A.pts : 0, prod, dPct, dR, saldo, bon, bR, total: saldo + bR,
       ptsProj, fxProj: fp, totalProj: prodProj * (1 - (dPct || 0)) * (1 + bon.pct)});
   };
@@ -1409,7 +1411,7 @@ function agDet(uf, tate) {
         <tr><td>Produtividade</td><td class="num">${brl(r.prod)}</td></tr>
         <tr><td>Desconto</td><td class="num">${r.dPct === null ? '<span class="hint">aguardando planilha</span>' : `${pct(r.dPct)} · −${brl(r.dR)}`}</td></tr>
         <tr><td>Saldo</td><td class="num">${brl(r.saldo)}</td></tr>
-        <tr><td>Bônus Cenira</td><td class="num">${!r.leit ? '<span class="hint">não se aplica</span>' : r.bon.pend ? '<span class="hint">aguardando dados</span>' : `${pct(r.bon.pct)} · ${brl(r.bR)}`}</td></tr>
+        <tr><td>Bônus Cenira</td><td class="num">${r.bon.manual === 'nao' ? 'Não recebe <span class="pill p-aten">manual</span>' : r.bon.manual === 'pct' ? `${pct(r.bon.pct)} · ${brl(r.bR)} <span class="pill p-aten">manual</span>` : !r.leit ? '<span class="hint">não se aplica</span>' : r.bon.pend ? '<span class="hint">aguardando dados</span>' : `${pct(r.bon.pct)} · ${brl(r.bR)}`}</td></tr>
         ${r.leit ? `<tr><td class="wrap" colspan="2">D1 CNL ${bTxt(r.bon.d1)} · D2 Refaturamento ${bTxt(r.bon.d2)} · D3 Reclamação ${bTxt(r.bon.d3)}</td></tr>` : ''}
         <tr class="hit"><td>Valor total</td><td class="num">${brl(r.total)}</td></tr>
         <tr><td>Projeção (${n0(Math.round(r.ptsProj))} pontos)</td><td class="num">${r.fxProj ? esc(r.fxProj.faixa) : 'Sem faixa'} · ${brl(r.totalProj)}</td></tr>
@@ -1432,23 +1434,26 @@ function extrairCenira() {
   const W = 34, r1 = Array(W).fill(''), r2 = Array(W).fill('');
   [2, 3, 4, 5].forEach(i => r1[i] = 'Cobrança'); [6, 7, 8, 9].forEach(i => r1[i] = 'Leitura');
   r1[12] = r6(rows.reduce((s, r) => s + r.pts, 0)); r1[13] = rows.reduce((s, r) => s + r.serv, 0);
-  r1[18] = 'Data:'; r1[19] = bp('D2'); r1[20] = 'Dt. Refat:'; r1[22] = bp('D3'); r1[23] = 'Dt. Rec.:'; r1[25] = bp('D1'); r1[26] = 'Dt. CNL:';
+  const BD = mdDe('bdados', P.mes), dtB = BD ? S(BD.quando).slice(0, 10) : '';
+  r1[18] = 'Data:'; r1[19] = bp('D2'); r1[20] = 'Dt. Refat:'; r1[21] = BD && BD.partes.refat ? dtB : ''; r1[22] = bp('D3'); r1[23] = 'Dt. Rec.:'; r1[24] = BD && BD.partes.rec ? dtB : ''; r1[25] = bp('D1'); r1[26] = 'Dt. CNL:'; r1[27] = BD && BD.partes.cnl ? dtB : '';
   ['U', 'U', 'R', 'R', 'U', 'U', 'R', 'R'].forEach((v, i) => r2[2 + i] = v);
   r2[18] = dataBR(dtMax.slice(0, 7), +dtMax.slice(7)); r2[19] = 'BÔNUS CENIRA';
   const r3 = ['LEITURISTA', 'NOVO_CÓD', 'Soma de Pontuação', 'Soma de Contagem', 'Soma de Pontuação', 'Soma de Contagem', 'Soma de Pontuação', 'Soma de Contagem', 'Soma de Pontuação', 'Soma de Contagem',
     'Soma de Pontuação', 'NEGOCIAÇÃO', 'Soma de Pontos_Totais', 'Soma Serviços_TT', 'Faixa atual', 'Próxima_Faixa', 'Falta para a Próxima', 'UF', 'Atualização Power BI EQTL',
     'Refat.', 'Atualização - Refat.', 'Alcançou a Meta?', 'Reclamação', 'Atualização - Reclamação', 'Alcançou a Meta?', 'CNL - Qnt Não Lido', 'CNL (%)', 'Atualização - CNL (%)', 'Alcançou a Meta?',
     'Desconto (%)', 'Desconto (R$)', 'Valor_Prod', 'Valor_Bônus', 'Valor_Total'];
-  const meta = (r, v) => !r.leit ? '-' : r.bon.pend || v === null || v === undefined ? 'AGUARDANDO DADOS' : v ? 'DENTRO DA META' : 'FORA DA META';
+  const man = r => r.bon.manual === 'nao' ? 'NÃO RECEBE (MANUAL)' : r.bon.manual === 'pct' ? `MANUAL ${pct(r.bon.pct).replace(',0%', '%')}` : '';
+  const meta = (r, v) => man(r) || (!r.leit ? '-' : r.bon.pend || v === null || v === undefined ? 'AGUARDANDO DADOS' : v ? 'DENTRO DA META' : 'FORA DA META');
   const dados = rows.map(r => {
-    const bd = r.bon.dados || {}, dt = dtUF[r.uf], aguard = 'aguardando dados';
-    const cnlMeta = !r.leit ? '-' : r.bon.pend || r.bon.d1 === null ? 'Aguardando dados' : `${r.bon.d1 ? 'Dentro' : 'Fora'} da Meta / Meta: ${pct(r.bon.meta1).replace(',0%', '%')}`;
+    const bd = {...(r.bd || {})}, dt = dtUF[r.uf], aguard = 'aguardando dados', dtR = bd && BD ? dtB : '';
+    bd.dtRefat = BD && BD.partes.refat ? dtR : ''; bd.dtRec = BD && BD.partes.rec ? dtR : ''; bd.dtCnl = BD && BD.partes.cnl ? dtR : '';
+    const cnlMeta = man(r) ? man(r) : !r.leit ? '-' : r.bon.pend || r.bon.d1 === null ? 'Aguardando dados' : `${r.bon.d1 ? 'Dentro' : 'Fora'} da Meta / Meta: ${pct(r.bon.meta1).replace(',0%', '%')}`;
     return [S(r.cod), S(r.tate), r6(r.b.CU[0]), r.b.CU[1], r6(r.b.CR[0]), r.b.CR[1], r6(r.b.LU[0]), r.b.LU[1], r6(r.b.LR[0]), r.b.LR[1], r6(r.b.N[0]), r.b.N[1],
       r6(r.pts), r.serv, r.faixa ? S(r.faixa.faixa) : 0, r.prox ? S(r.prox.faixa).toUpperCase() : '', r.prox ? r6(r.falta) : 0, r.uf, `Atualização Power BI EQTL : ${dt}`,
       isNum(bd.refat) ? toNum(bd.refat) : '', `Atualização - Refat. : ${bd.dtRefat || aguard}`, meta(r, r.bon.d2),
       isNum(bd.rec) ? toNum(bd.rec) : '', `Atualização - Reclamação : ${bd.dtRec || aguard}`, meta(r, r.bon.d3),
-      isNum(bd.cnlQtd) ? toNum(bd.cnlQtd) : '', isNum(bd.cnlPct) ? toNum(bd.cnlPct) : '', `Atualização - CNL (%) : ${bd.dtCnl || aguard}`, cnlMeta,
-      r.dPct === null ? '' : r.dPct, r.dPct === null ? '' : r6(-r.dR), r6(r.prod), r.leit && r.bon.pend ? '' : r6(r.bR), r6(r.total)];
+      isNum(bd.cnl) ? toNum(bd.cnl) : '', isNum(bd.cnlPct) ? toNum(bd.cnlPct) : '', `Atualização - CNL (%) : ${bd.dtCnl || aguard}`, cnlMeta,
+      r.dPct === null ? '' : r.dPct, r.dPct === null ? '' : r6(-r.dR), r6(r.prod), r.leit && r.bon.pend && !r.bon.manual ? '' : r6(r.bR), r6(r.total)];
   });
   const fmtCol = {10: 6, 12: 5, 13: 5, 16: 5, 26: 4, 29: 3, 30: 2, 31: 2, 32: 2, 33: 2};
   XLSX.write([{name: 'Plan1', rows: [r1, r2, r3, ...dados], merges: ['T2:AC2'],
@@ -2287,9 +2292,15 @@ function formEditarPessoa(uf, id) {
     return `<label class="fld${hl}">${l}${k === 'tate' || k === 'nome' ? ' *' : ''}${inp}${pc ? `<span class="campo-ms">${esc([...new Set(pc.msgs)].join(' · '))}</span>` : ''}${trava}</label>`;
   };
   const nEr = Object.values(pend).filter(x => x.tipo === 'er').length, nAv = Object.values(pend).filter(x => x.tipo === 'av').length;
+  const mesesB = [...new Set([...(state.servIndex || []).filter(x => x.uf === uf).map(x => x.mes), ...Object.keys(state.bonusMan || {}).filter(k => k.startsWith(uf + '|') && state.bonusMan[k][S(r.tate).trim()]).map(k => k.split('|')[1])])].sort().reverse();
+  const linhaB = m => { const b = bonusManDe(uf, m, r.tate) || {modo: 'auto'};
+    return `<tr><td>${mesNome(m)}</td><td><select id="e_bm_${m}">${[['auto', 'Automático (regra)'], ['nao', 'Não recebe'], ['pct', 'Recebe com %']].map(([v, l]) => `<option value="${v}" ${b.modo === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+      <td><input id="e_bp_${m}" type="number" min="0" max="100" step="1" value="${b.modo === 'pct' ? esc(b.pct) : ''}" style="width:80px" placeholder="%"></td></tr>`; };
+  const blocoB = mesesB.length ? `<div class="sec" style="margin-top:12px">Bônus Cenira por mês ${fx('Regra', 'Automático: só Leituristas, pelos critérios D1, D2 e D3. "Não recebe" e "Recebe com %" valem só para o mês escolhido e prevalecem sobre a regra. Fica no histórico e na auditoria.')}</div>
+    <div class="tbox"><table><thead><tr><th>Mês</th><th>Bônus</th><th>% (se "Recebe com %")</th></tr></thead><tbody>${mesesB.map(linhaB).join('')}</tbody></table></div>` : '';
   modal(`<h3>Editar agente · d_Pessoal ${uf}</h3><p class="hint">${esc(r.nome)} · TATE ${esc(r.tate) || '—'}${r.ausente ? ' · <span class="pill p-aten">Não veio na última carga</span>' : ''}</p>
     <div id="pendCampos" class="alerta ${nEr ? 'al-crit' : 'al-info'}" style="margin-top:8px;${nEr || nAv ? '' : 'display:none'}">${[nEr ? `${nEr} campo(s) para corrigir` : '', nAv ? `${nAv} aviso(s) de formato` : ''].filter(Boolean).join(' · ')}</div>
-    <div class="mgrid" style="margin-top:8px">${PES_COLS.map(campo).join('')}</div>
+    <div class="mgrid" style="margin-top:8px">${PES_COLS.map(campo).join('')}</div>${blocoB}
     <p class="hint" style="margin-top:8px">A correção vale no painel na hora, gravada exatamente como digitada, e <b>prevalece sobre a planilha</b> nas próximas cargas. Para levar ao arquivo original, use <b>Extrair base</b> na d_Pessoal.<br>
     ⚠ <b>Matrícula TATE</b> é a ligação com a base de serviço: se mudar, os serviços só voltam a ser encontrados quando a nova TATE vier na base.</p>
     <div class="btn-row"><button class="btn btn-s" data-act="fechar">Cancelar</button><button class="btn btn-p" data-act="pesSalvarEd" data-uf="${uf}" data-id="${id}">Salvar alterações</button></div>`);
@@ -2304,7 +2315,15 @@ function salvarEdicaoPessoa(uf, id) {
   if (!novo.nome.trim()) { toast('Informe o nome.', true); return; }
   const dt = hoje(), por = quemSou(), mud = PES_COLS.filter(([k]) => S(r[k]) !== novo[k]).map(([k]) => k);
   const liberados = PES_COLS.map(([k]) => k).filter(k => $('#lib_' + k) && $('#lib_' + k).checked && !mud.includes(k));
-  if (!mud.length && !liberados.length) { fechar(); toast('Nada foi alterado.'); return; }
+  const NOME_B = {auto: 'Automático', nao: 'Não recebe', pct: 'Recebe com %'}, txtB = b => b ? (b.modo === 'pct' ? `Recebe com ${b.pct}%` : NOME_B[b.modo]) : 'Automático';
+  const mudB = [];
+  for (const sel of document.querySelectorAll('#modal select[id^="e_bm_"]')) {
+    const m = sel.id.slice(5), modo = sel.value, pv = $('#e_bp_' + m).value.trim(), ant = bonusManDe(uf, m, r.tate);
+    if (modo === 'pct' && (pv === '' || isNaN(+pv) || +pv < 0 || +pv > 100)) { toast(`Informe o % do bônus de ${mesNome(m)} (0 a 100).`, true); return; }
+    const novoB = modo === 'auto' ? null : {modo, pct: modo === 'pct' ? +pv : null};
+    if (txtB(ant) !== txtB(novoB)) mudB.push([m, ant, novoB]);
+  }
+  if (!mud.length && !liberados.length && !mudB.length) { fechar(); toast('Nada foi alterado.'); return; }
   if ((mud.includes('tate') || mud.includes('cng')) && !r.chaveCarga) r.chaveCarga = chavePes(r);     // continua achando o agente na próxima carga
   r.edit = r.edit || {}; r.alt = r.alt || [];
   mud.forEach(k => {
@@ -2313,9 +2332,18 @@ function salvarEdicaoPessoa(uf, id) {
     r[k] = novo[k]; r.edit[k] = true;
   });
   liberados.forEach(k => { delete r.edit[k]; r.alt.push({data: dt, campo: k, de: 'editado à mão', para: 'volta a seguir a planilha', por}); });
+  if (mudB.length) {
+    state.bonusMan = state.bonusMan || {};
+    mudB.forEach(([m, ant, novoB]) => {
+      const k = uf + '|' + m, t = S(r.tate).trim(); state.bonusMan[k] = state.bonusMan[k] || {};
+      if (novoB) state.bonusMan[k][t] = {...novoB, por, quando: dt}; else { delete state.bonusMan[k][t]; if (!Object.keys(state.bonusMan[k]).length) delete state.bonusMan[k]; }
+      r.alt.push({data: dt, campo: 'Bônus Cenira ' + mesNome(m), de: txtB(ant), para: txtB(novoB), por});
+    });
+    if (temAuditoria()) auditar('definiu bônus manual', {uf, tate: S(r.tate), meses: mudB.map(([m, , n]) => ({mes: m, bonus: txtB(n)}))});
+  }
   if (temAuditoria()) auditar('editou agente', {uf, tate: S(r.tate), campos: mud.map(k => NOME_CAMPO_PES[k]), liberados: liberados.map(k => NOME_CAMPO_PES[k])});
   marcarEdicao('pes' + uf); fechar(); salvar(); render();
-  toast(mud.length ? `Agente atualizado (${mud.length} campo(s)).` : 'Campos liberados para a planilha.');
+  toast(mud.length || mudB.length ? `Agente atualizado (${mud.length + mudB.length} alteração(ões)).` : 'Campos liberados para a planilha.');
 }
 // fecha o menu ⋯ ao clicar fora ou rolar a tela
 document.addEventListener('click', e => { if (ui.pesMenu && !e.target.closest('.cmenu,[data-act=pesMenu]')) { ui.pesMenu = null; render(); } }, true);
@@ -2713,6 +2741,12 @@ function dadosBonus(uf, mes, tate, A, p) {        // CNL% = CNL (MEDIÇÃO + GES
   const c = p ? codN(p.cod) : '', P = D.partes || {}, q = o => c ? (o[c] || 0) : 0, leit = A ? A.leit || 0 : 0;
   return {cnl: P.cnl ? q(D.cnl) : null, leit, cnlPct: P.cnl && leit > 0 ? q(D.cnl) / leit : null, refat: P.refat ? q(D.refat) : null, rec: P.rec ? q(D.rec) : null};
 }
+/* bônus definido manualmente na edição do agente, por mês: Automático (regra) · Não recebe · Recebe com % */
+const bonusManDe = (uf, mes, tate) => ((state.bonusMan || {})[uf + '|' + mes] || {})[S(tate).trim()] || null;
+function bonusFinal(uf, mes, tate, bon) {
+  const m = bonusManDe(uf, mes, tate); if (!m) return bon;
+  return m.modo === 'nao' ? {...bon, aplica: true, pend: false, pct: 0, manual: 'nao'} : {...bon, aplica: true, pend: false, pct: toNum(m.pct) / 100, manual: 'pct'};
+}
 let dmMemo = {k: '', m: null};
 function dadosDesconto(uf, mes, tate) {           // vale o Total_Desc da planilha; quem não está na planilha do mês tem 0%
   const D = mdDe('desc', mes); if (!D) return null;
@@ -2893,9 +2927,9 @@ let EU = null;                                                    // perfil de q
 const podeEditar = () => !!EU && (EU.papel === 'admin' || EU.papel === 'operador');
 const ehAdmin = () => !!EU && EU.papel === 'admin';
 const PAPEL_NOME = {admin: 'Admin', operador: 'Operador', gestor: 'Gestor regional', visualizador: 'Visualizador'};
-const CHAVES = ['criterios', 'faixas', 'bonus', 'pessoal_MA', 'pessoal_PI', 'servIndex', 'dias', 'hist', 'limpezas', 'cientes', 'neg', 'bdados', 'desc'];
-const NOME_CHAVE = {criterios: 'Critérios e Pesos', faixas: 'Faixas e Fator', bonus: 'Bônus Cenira', pessoal_MA: 'd_Pessoal MA', pessoal_PI: 'd_Pessoal PI', servIndex: 'índice das bases de serviço', dias: 'dias trabalhados', hist: 'histórico de cargas', limpezas: 'registro de limpezas', cientes: 'itens marcados como ciente', neg: 'Negociação do mês', bdados: 'Bônus do mês', desc: 'Descontos do mês'};
-const CHAVES_RESULTADO = ['criterios', 'faixas', 'bonus', 'pessoal_MA', 'pessoal_PI', 'dias', 'neg', 'bdados', 'desc'];
+const CHAVES = ['criterios', 'faixas', 'bonus', 'pessoal_MA', 'pessoal_PI', 'servIndex', 'dias', 'hist', 'limpezas', 'cientes', 'neg', 'bdados', 'desc', 'bonusMan'];
+const NOME_CHAVE = {criterios: 'Critérios e Pesos', faixas: 'Faixas e Fator', bonus: 'Bônus Cenira', pessoal_MA: 'd_Pessoal MA', pessoal_PI: 'd_Pessoal PI', servIndex: 'índice das bases de serviço', dias: 'dias trabalhados', hist: 'histórico de cargas', limpezas: 'registro de limpezas', cientes: 'itens marcados como ciente', neg: 'Negociação do mês', bdados: 'Bônus do mês', desc: 'Descontos do mês', bonusMan: 'bônus definido manualmente'};
+const CHAVES_RESULTADO = ['criterios', 'faixas', 'bonus', 'pessoal_MA', 'pessoal_PI', 'dias', 'neg', 'bdados', 'desc', 'bonusMan'];
 const lerChave = k => k === 'pessoal_MA' ? state.pessoal.MA : k === 'pessoal_PI' ? state.pessoal.PI : state[k];
 const nuvem = {ver: {}, str: {}, quando: {}};
 const BUCKET = 'bases-servico';
