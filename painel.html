@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-TQ+kgym0y4w2ALA8xQLIX5ioNWmHGWrSUwzON3jVFt8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-UwzYccffECj74eUYSP5lOq8xDmjoOl41njl7DtcIu0M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>Campanha Operacional e Administrativa - CENEGED MA/PI</title>
@@ -187,6 +187,40 @@ button.fm{cursor:pointer}button.fm:hover,.fm.sel{border-color:var(--pt)}
 @media (max-width:1100px){.fcards{grid-template-columns:repeat(3,minmax(0,1fr))}.trilha{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* PAINEL PRINCIPAL */
 .fxbar{display:flex;height:22px;border-radius:var(--r2);overflow:hidden;background:var(--bg)}
+/* Painel Principal 23/12: topo enxuto, chips, faixas em linha, tabela por estado, top 10, tipos */
+.bar-f .row{align-items:center}
+.dias-f{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--tx2)}.dias-f .dias{margin:0 4px 0 0}
+.busca{display:inline-flex;align-items:center;gap:2px}.busca input{width:230px}.busca .lnk{font-size:16px;text-decoration:none;color:var(--tx2)}
+.cards-top{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))}
+.card-dest .cv{font-size:24px}
+@media(max-width:900px){.cards-top{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 12px}
+.pchip{font-size:12px;padding:3px 10px;border-radius:20px;border:1px solid var(--bd);background:var(--br);cursor:pointer;font-family:inherit;color:var(--tx2);display:inline-flex;align-items:center;gap:5px}
+.pchip b{color:var(--pt)}.pchip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.pchip.crit i{background:var(--vm)}.pchip.alert i{background:var(--am)}.pchip.aten i{background:var(--az)}.pchip.info i{background:#888780}
+.pchip.sel{outline:2px solid var(--pt)}.pchip:hover{border-color:var(--pt)}.pchip.zero{opacity:.55}
+.fxline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--br);border:1px solid var(--bd);border-radius:var(--r);padding:8px 12px;margin-bottom:1rem}
+.fxtit{font-size:10px;font-weight:700;color:var(--tx2);text-transform:uppercase;letter-spacing:.03em}
+.fxbar-s{flex:0 0 260px;height:10px;border-radius:5px}.fxseg{border:none;padding:0;cursor:pointer;height:100%}.fxseg.on{outline:2px solid var(--pt);outline-offset:-2px}
+.fxlegs{display:flex;gap:2px;flex-wrap:wrap}.fxleg{font-size:11px;color:var(--tx2);background:none;border:1px solid transparent;border-radius:12px;padding:2px 6px;cursor:pointer;font-family:inherit}
+.fxleg b{color:var(--pt)}.fxleg:hover{border-color:var(--bd)}.fxleg.on{border-color:var(--pt);color:var(--pt)}
+.tbox td small.vr,.tbox td small.sub{display:block;font-size:10px;font-weight:400}
+.vr.up{color:#0F6E56}.vr.dn{color:#A32D2D}.vr.nt,small.sub{color:var(--tx2)}
+.fxfil{font-size:11px;border:1px solid var(--pt);border-radius:12px;padding:2px 8px;background:var(--br);cursor:pointer;font-family:inherit}
+.t10s{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px;margin-bottom:1rem}
+.t10{background:var(--br);border:1px solid var(--bd);border-radius:var(--r);padding:8px 12px}
+.t10-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:8px}.t10-hd b{font-size:13px}
+.t10-tg{display:inline-flex;border:1px solid var(--bd);border-radius:6px;overflow:hidden}
+.t10-tg button{font-size:11px;padding:2px 8px;border:none;background:var(--br);cursor:pointer;font-family:inherit;color:var(--tx2)}.t10-tg button.on{background:var(--pt);color:#fff}
+.t10 table{width:100%;border-collapse:collapse;font-size:12px}.t10 th{font-size:10px;color:var(--tx2);font-weight:700;text-align:left;padding:3px 4px;text-transform:uppercase}
+.t10 td{padding:4px;border-top:1px solid var(--bd)}.t10 tr[data-act]{cursor:pointer}.t10 tr[data-act]:hover td{background:#fafaf8}
+.t10 .num{text-align:right;white-space:nowrap}.t10-p{color:var(--tx2);width:18px;text-align:right}.t10-p.o{color:#854F0B;font-weight:700}
+.t10-n{max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t10-n small{display:block;font-size:10px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis}
+.t10-fx{font-size:10px;color:#fff;border-radius:4px;padding:1px 5px}.t10-b{height:3px;border-radius:2px;background:var(--vd);margin:2px 0 0 auto}
+.tbox td.ag1{max-width:340px;overflow:hidden;text-overflow:ellipsis}
+.prog1{display:flex;align-items:center;gap:6px}.prog1 .prog{width:60px;flex:none;margin:0}
+.tag{font-size:9px;border:1px solid var(--bd);border-radius:4px;padding:0 4px;color:var(--tx2);margin-left:4px;font-weight:400}
+.shb{height:4px;border-radius:2px;background:var(--vd);margin:2px 0 0 auto;max-width:90px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .prog{height:5px;background:var(--bg);border-radius:3px;width:110px;margin-bottom:2px}.prog div{height:5px;background:var(--vd);border-radius:3px}
 .dbar{display:flex;align-items:flex-end;gap:2px;height:110px;background:var(--br);border:1px solid var(--bd);border-radius:var(--r2);padding:6px 6px 0}
@@ -1163,7 +1197,7 @@ async function extrairDiv() {
    ===================================================================== */
 const DIAS_MES = 21.5;
 let verCalc = 0;                       // muda a cada salvar(): invalida o cache
-ui.pp = {uf: 'MA', mes: '', reg: '', fn: '', setor: '', rk: 'geral', q: '', ord: 'total', pg: 0};
+ui.pp = {uf: 'MA', mes: '', reg: '', fn: '', setor: '', rk: 'geral', q: '', ord: 'total', pg: 0, fx: '', t10: {}};
 const SETORES = ['Leitura', 'Cobrança e Negociação', 'Outros'];
 const SETOR_GRUPO = s => { const n = NORM(s); return n.startsWith('LEITURA') ? 'Leitura' : (n.startsWith('NEG') || n.includes('COBRAN')) ? 'Cobrança e Negociação' : 'Outros'; };
 const bucketServ = s => { const n = NORM(s); return n.startsWith('LEIT') ? 'L' : n.startsWith('COBR') ? 'C' : n.startsWith('NEG') ? 'N' : 'O'; };
@@ -1199,12 +1233,13 @@ function avaliarBonus(uf, p, faixa, dados) {
 function apurar(M) {
   const R = calcularServico(M), d = M.dic, c = M.col, n = M.n;
   const sisS = d.valSis.map(v => NORM(v) === 'S'), bk = d.setor.map(bucketServ), perU = d.per.map(p => NORM(p) === 'U'), ngT = d.tipo.map(t => NORM(t) === 'NG');
-  const leitT = d.tipo.map(t => NORM(t) === 'LEITURA');
+  const leitT = d.tipo.map(t => NORM(t) === 'LEITURA'), nT = d.tipo.length;
   const ag = new Map();
   for (let i = 0; i < n; i++) {
     const ai = c.ag[i]; let A = ag.get(ai);
-    if (!A) { A = {pts: 0, serv: 0, leit: 0, b: Object.fromEntries(BUCKETS.map(([k]) => [k, [0, 0]])), dias: new Float64Array(32)}; ag.set(ai, A); }
+    if (!A) { A = {pts: 0, serv: 0, leit: 0, b: Object.fromEntries(BUCKETS.map(([k]) => [k, [0, 0]])), dias: new Float64Array(32), tp: new Float64Array(nT * 2)}; ag.set(ai, A); }
     if (ngT[c.tipo[i]] || bk[c.setor[i]] === 'N') continue;     // Negociação da base A1: agente fica, serviço não conta (vem da base própria)
+    A.tp[c.tipo[i] * 2 + (sisS[c.valSis[i]] ? 0 : 1)] += c.cnt[i];   // visão por tipo e validade (s / n da base)
     if (leitT[c.tipo[i]]) A.leit += c.cnt[i];                    // D1 CNL%: só serviços do tipo LEITURA, sem distinção de validade (22/12)
     if (!sisS[c.valSis[i]]) continue;
     const ps = c.ptsSis[i], p = isNaN(ps) ? 0 : ps, cnt = c.cnt[i], b = bk[c.setor[i]];
@@ -1227,22 +1262,27 @@ function apurar(M) {
     const ptsProj = dias > 0 ? Math.max(A.pts, A.pts / dias * DIAS_MES) : A.pts, fp = faixaDe(M.uf, ptsProj).faixa;
     const prodProj = fp ? ptsProj * toNum(fp.fator) : 0;
     const recalc = (RA ? RA.pontos : 0) + (NGa ? NGa.rc : 0);
+    const tp = {};                                                   // {TIPO: [válidos, não válidos]}
+    if (A.tp) for (let t = 0; t < nT; t++) { const sv = A.tp[t * 2], nv = A.tp[t * 2 + 1]; if (!sv && !nv) continue; const k = S(d.tipo[t]).trim().toUpperCase() || '(SEM TIPO)', o = tp[k] || (tp[k] = [0, 0]); o[0] += sv; o[1] += nv; }
+    if (NGa) tp.NG = [NGa.serv, NGa.servN || 0];
     rows.push({uf: M.uf, mes: M.mes, tate, cod: p ? p.cod : base.cod, nome: p ? p.nome : base.nome, cng: p ? p.cng : base.cng,
       funcao: p ? S(p.funcao) : '(fora da d_Pessoal)', regional: p ? S(p.regional) : '(fora da d_Pessoal)', seccional: p ? S(p.seccional) : '(fora da d_Pessoal)',
       setorCad: p ? S(p.setor) : '', grupo: p ? SETOR_GRUPO(p.setor) : 'Outros', status: p ? S(p.status) : '', p, fora: !p, leit: !!(p && ehLeiturista(p.funcao)),
       pts: A.pts, serv: A.serv, b: A.b, porDia: A.dias, recalc, pend: (RA ? RA.pend : 0) + (NGa ? NGa.pend : 0), div: Math.abs(recalc - A.pts) > 0.005, leitTot: A.leit || 0, bd: bdD,
-      faixa, prox, falta: prox ? toNum(prox.qtd) - A.pts : 0, prod, dPct, dR, saldo, bon, bR, total: saldo + bR,
+      faixa, prox, falta: prox ? toNum(prox.qtd) - A.pts : 0, prod, dPct, dR, saldo, bon, bR, total: saldo + bR, tp,
       ptsProj, fxProj: fp, totalProj: prodProj * (1 - (dPct || 0)) * (1 + bon.pct)});
   };
   ag.forEach((A, ai) => linha(A, d.ag[ai], R.ag.get(ai)));
   if (NG) NG.porTate.forEach((o, t) => { if (!vistosNG.has(t)) linha({pts: 0, serv: 0, leit: 0, b: Object.fromEntries(BUCKETS.map(([k]) => [k, [0, 0]])), dias: new Float64Array(32)}, t, null); });   // só Negociação
-  return {M, R, rows, diasCalc, dias, ultimo: ultimoDia(M)};
+  return {M, R, rows, diasCalc, dias, ultimo: ultimoDia(M), neg: !!NG};
 }
 const apMemo = new Map();
-function apurarUF(M) {                           // memo por estado+mês (até 2 estados ao mesmo tempo)
-  const key = `${M.uf}|${M.mes}|${verCalc}`, hit = apMemo.get(M.uf);
-  if (hit && hit.key === key) return hit.res;
-  const res = apurar(M); apMemo.set(M.uf, {key, res}); return res;
+function apurarUF(M) {                           // memo por estado+mês (até 4: mês atual e anterior de MA e PI)
+  const key = `${M.uf}|${M.mes}`, hit = apMemo.get(key);
+  if (hit && hit.ver === verCalc && hit.M === M) return hit.res;
+  const res = apurar(M); apMemo.delete(key); apMemo.set(key, {ver: verCalc, M, res});
+  while (apMemo.size > 4) apMemo.delete(apMemo.keys().next().value);
+  return res;
 }
 
 /* ---------- tela ---------- */
@@ -1254,29 +1294,53 @@ function contexto() {
   const carregados = ufs.filter(u => idx.some(x => x.uf === u && x.mes === P.mes));
   return {P, ufs, meses, carregados};
 }
+const buscaOk = (r, q) => !q || [r.nome, r.cng, r.tate, r.cod].some(v => NORM(v).includes(q));   // nome, matrícula CNG, matrícula TATE, código
 function filtrar(rows) {
-  const P = ui.pp;
-  return rows.filter(r => (!P.reg || r.uf + '|' + r.regional === P.reg) && (!P.fn || r.funcao === P.fn) && (!P.setor || r.grupo === P.setor));
+  const P = ui.pp, q = NORM(P.q);
+  return rows.filter(r => (!P.reg || r.uf + '|' + r.regional === P.reg) && (!P.fn || r.funcao === P.fn) && (!P.setor || r.grupo === P.setor) && buscaOk(r, q));
+}
+const podeVerPend = () => typeof podeEditar === 'function' ? podeEditar() : true;
+function apsMes(ufs, mes) {                       // resultados de outro mês (mês anterior); null enquanto carrega
+  if (typeof obterAps === 'function') return obterAps(ufs, mes);
+  const falta = ufs.filter(u => !servCache.has(servKey(u, mes)));
+  if (falta.length) { Promise.all(falta.map(u => getServ(u, mes))).then(() => render()); return null; }
+  return ufs.map(u => servCache.get(servKey(u, mes))).filter(Boolean).map(apurarUF);
+}
+const mesAnterior = (uf, mes) => (state.servIndex || []).filter(x => x.uf === uf && x.mes < mes).map(x => x.mes).sort().pop() || '';
+function anteriores(aps) {                         // {UF: {mes, rows}} do mês guardado logo antes, com os mesmos filtros
+  const o = {};
+  aps.forEach(a => { const m = mesAnterior(a.M.uf, a.M.mes); if (!m) return; const r = apsMes([a.M.uf], m); if (r && r[0]) o[a.M.uf] = {mes: m, rows: filtrar(r[0].rows)}; });
+  return o;
 }
 function vPainel() {
   const {P, meses, carregados} = contexto();
   const ufChip = (v, l) => `<button class="chip ${P.uf === v ? 'on' : ''}" data-act="ppUf" data-v="${v}">${l}</button>`;
-  let topo = `<div class="bar"><span class="row">${EU && EU.papel === 'gestor' ? ufChip(EU.uf, EU.uf) : ufChip('MA', 'MA') + ufChip('PI', 'PI') + ufChip('AMBOS', 'MA + PI')}
-    ${meses.length ? `<select data-act-change="pp" data-f="mes">${meses.map(m => `<option value="${m}" ${m === P.mes ? 'selected' : ''}>${mesNome(m)}</option>`).join('')}</select>` : ''}</span>`;
-  if (!carregados.length) return topo + `</div><div class="msg-apuracao">${podeEditar() ? `Nenhuma base de serviço carregada para ${P.uf === 'AMBOS' ? 'MA e PI' : P.uf}. Use "Importar dados".` : 'Ainda não há resultados publicados.'}</div>` + (podeEditar() ? vSituacao() : '');
+  let topo = `<div class="bar bar-f"><span class="row">${EU && EU.papel === 'gestor' ? ufChip(EU.uf, EU.uf) : ufChip('MA', 'MA') + ufChip('PI', 'PI') + ufChip('AMBOS', 'MA + PI')}
+    ${meses.length ? `<select data-act-change="pp" data-f="mes">${meses.map(m => `<option value="${m}" ${m === P.mes ? 'selected' : ''}>${mesNome(m)}</option>`).join('')}</select>` : ''}`;
+  if (!carregados.length) return topo + `</span></div><div class="msg-apuracao">${podeEditar() ? `Nenhuma base de serviço carregada para ${P.uf === 'AMBOS' ? 'MA e PI' : P.uf}. Use "Importar dados".` : 'Ainda não há resultados publicados.'}</div>`;
   const aps = obterAps(carregados, P.mes);
-  if (!aps) return topo + '</div><div class="msg-apuracao">Carregando…</div>';
+  if (!aps) return topo + '</span></div><div class="msg-apuracao">Carregando…</div>';
   const todos = aps.flatMap(a => a.rows), rows = filtrar(todos);
   const regs = [...new Set(todos.map(r => r.uf + '|' + r.regional))].sort(), fns = [...new Set(todos.map(r => r.funcao))].sort();
   if (P.reg && !regs.includes(P.reg)) P.reg = '';
   if (P.fn && !fns.includes(P.fn)) P.fn = '';
-  topo += `<span class="row">
+  topo += `${vDias(aps)}</span><span class="row">
     <select data-act-change="pp" data-f="reg"><option value="">Regional: todas</option>${regs.map(r => `<option value="${esc(r)}" ${r === P.reg ? 'selected' : ''}>${esc(r.replace('|', ' · '))}</option>`).join('')}</select>
     <select data-act-change="pp" data-f="fn"><option value="">Função: todas</option>${fns.map(f => `<option value="${esc(f)}" ${f === P.fn ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select>
-    <select data-act-change="pp" data-f="setor"><option value="">Setor: todos</option>${SETORES.map(s => `<option ${s === P.setor ? 'selected' : ''}>${s}</option>`).join('')}</select></span></div>`;
+    <select data-act-change="pp" data-f="setor"><option value="">Setor: todos</option>${SETORES.map(s => `<option ${s === P.setor ? 'selected' : ''}>${s}</option>`).join('')}</select>
+    <span class="busca"><input id="ppQ" placeholder="Pesquisar nome, matrícula ou código" value="${esc(P.q)}" autocomplete="off">${P.q ? '<button class="lnk" data-act="ppQLimpa" title="Limpar a pesquisa">×</button>' : ''}</span></span></div>`;
   const semMes = (P.uf === 'AMBOS' ? ['MA', 'PI'] : []).filter(u => !carregados.includes(u));
   if (semMes.length) topo += `<div class="alerta al-warn">A base de ${semMes.join(', ')} de ${mesNome(P.mes)} não foi carregada. Os números mostram só ${carregados.join(', ')}.</div>`;
-  return topo + barraPub(carregados, P.mes) + vCards(rows, aps) + vMiniPP(rows, aps) + vFaixasDist(rows) + vRankings(rows) + (podeEditar() ? vSituacao() : '');
+  if (P.q && !rows.length) topo += `<div class="alerta al-warn">Nenhum agente encontrado para "${esc(P.q)}".</div>`;
+  const ant = anteriores(aps);
+  return topo + barraPub(carregados, P.mes) + vCards(rows, aps) + vMiniPP(rows, aps) + vFaixasDist(rows) + vRankings(rows, ant) + vTipos(rows, aps, ant);
+}
+function vDias(aps) {                              // dias úteis trabalhados: campo pequeno na barra de filtros
+  return `<span class="dias-f">Dias úteis ${fx('Regra', `Mês com ${n1(DIAS_MES)} dias úteis fixos.<br>Dias trabalhados = último dia da base ÷ dias do mês × ${n1(DIAS_MES)}.<br>Pode corrigir na mão.`)} ${aps.map(a => {
+    const k = a.M.uf + '|' + a.M.mes, man = state.dias && isNum(state.dias[k]);
+    if (!podeEditar()) return `<span class="dias">${a.M.uf}: <b>${n1(a.dias)}</b></span>`;
+    return `<label class="dias">${a.M.uf} <input type="number" min="0" max="21.5" step="0.01" data-act-change="dias" data-k="${k}" value="${a.dias}" class="${man ? 'ed' : ''}" style="width:62px">${man ? ` <button class="lnk" data-act="diasReset" data-k="${k}" title="Voltar ao calculado (${n1(a.diasCalc)})">↺</button>` : ''}</label>`;
+  }).join('')}<span>de ${n1(DIAS_MES)}</span></span>`;
 }
 
 function somaRows(rows) {
@@ -1284,40 +1348,32 @@ function somaRows(rows) {
   rows.forEach(r => { if (r.faixa) s.comFaixa++; s.pts += r.pts; s.serv += r.serv; s.prod += r.prod; s.dR += r.dR; s.bR += r.bR; s.total += r.total; s.proj += r.totalProj; s.ptsProj += r.ptsProj; if (r.leit && r.bon.pend) s.leitPend++; if (r.div) s.div++; });
   return s;
 }
-function vCards(rows, aps) {
-  const s = somaRows(rows), semDesc = rows.some(r => r.dPct === null);
-  const card = (cls, rot, val, sub, f) => `<div class="card ${cls}"><div class="cl">${rot} ${f || ''}</div><div class="cv">${val}</div><div class="cs">${sub}</div></div>`;
-  const dias = aps.map(a => {
-    const k = a.M.uf + '|' + a.M.mes, man = state.dias && isNum(state.dias[k]);
-    if (!podeEditar()) return `<span class="dias">${a.M.uf}: <b>${n1(a.dias)}</b> de ${n1(DIAS_MES)}</span>`;
-    return `<label class="dias">${a.M.uf} <input type="number" min="0" max="21.5" step="0.01" data-act-change="dias" data-k="${k}" value="${a.dias}" class="${man ? 'ed' : ''}" style="width:62px"> de ${n1(DIAS_MES)}${man ? ` <button class="lnk" data-act="diasReset" data-k="${k}">voltar ao calculado (${n1(a.diasCalc)})</button>` : ''}</label>`;
-  }).join('');
-  return `<div class="cards">
-    ${card('vd', 'Valor total', brl(s.total), 'Produtividade − desconto + bônus', fx('Fórmula', 'Saldo = Produtividade − Desconto.<br>Bônus = Saldo × bônus alcançados.<br>Valor total = Saldo + Bônus.'))}
-    ${card('', 'Valor produtividade', brl(s.prod), `${n0(Math.round(s.pts))} pontos da planilha`, fx('Fórmula', 'Pontos da planilha (Pontuação dos serviços válidos) × Fator K da faixa do agente.'))}
-    ${card('az', 'Valor bônus', brl(s.bR), s.leitPend ? `${n0(s.leitPend)} Leiturista(s) aguardando dados de CNL, refaturamento e reclamação` : 'Bônus Cenira dos Leituristas')}
-    ${card('am', 'Valor desconto', brl(s.dR), semDesc ? 'Aguardando a planilha base de descontos' : 'Desconto sobre a produtividade')}
-  </div>
-  <div class="cards">
-    ${card('cz', 'Agentes', n0(s.ag), `${n0(s.comFaixa)} com faixa (${s.ag ? Math.round(s.comFaixa / s.ag * 100) : 0}%)`)}
-    ${card('cz', 'Pontos por agente', n0(Math.round(s.ag ? s.pts / s.ag : 0)), `${n0(Math.round(s.serv))} serviços válidos`)}
-    ${card('cz', 'Projeção do mês', brl(s.proj), `${n0(Math.round(s.ptsProj))} pontos projetados`, fx('Fórmula', `Pontos projetados = pontos até hoje ÷ dias úteis trabalhados × ${n1(DIAS_MES)}.<br>Com eles o painel acha a faixa e o valor projetado.`))}
-    <div class="card cz"><div class="cl">Dias úteis trabalhados ${fx('Regra', `Mês com ${n1(DIAS_MES)} dias úteis fixos.<br>Dias trabalhados = último dia da base ÷ dias do mês × ${n1(DIAS_MES)}.<br>Pode corrigir na mão.`)}</div><div class="cs" style="font-size:12px;color:var(--pt)">${dias}</div></div>
+function vCards(rows, aps) {                       // topo enxuto: 1 card destaque + 3 pequenos
+  const s = somaRows(rows), semDesc = rows.some(r => r.dPct === null), mes = aps[0] ? mesNome(aps[0].M.mes) : '';
+  const card = (rot, val, sub, f) => `<div class="card cz"><div class="cl">${rot} ${f || ''}</div><div class="cv">${val}</div><div class="cs">${sub}</div></div>`;
+  return `<div class="cards cards-top">
+    <div class="card vd card-dest"><div class="cl">Valor total · ${mes} ${fx('Fórmula', 'Saldo = Produtividade − Desconto.<br>Bônus = Saldo × bônus alcançados.<br>Valor total = Saldo + Bônus.<br>Produtividade = pontos da planilha × Fator K da faixa.')}</div><div class="cv">${brl(s.total)}</div>
+      <div class="cs">Prod. ${brl(s.prod)} − Desc. ${semDesc && !s.dR ? '<span title="Aguardando a planilha base de descontos">aguardando</span>' : brl(s.dR)} + Bônus ${brl(s.bR)}${s.leitPend ? ` · <span title="Leituristas aguardando dados de CNL, refaturamento e reclamação">${n0(s.leitPend)} aguardando bônus</span>` : ''}</div></div>
+    ${card('Agentes', n0(s.ag), `${n0(s.comFaixa)} com faixa (${s.ag ? Math.round(s.comFaixa / s.ag * 100) : 0}%)`)}
+    ${card('Pontos por agente', n0(Math.round(s.ag ? s.pts / s.ag : 0)), `${n0(Math.round(s.serv))} serviços válidos`)}
+    ${card('Projeção do mês', brl(s.proj), `${n0(Math.round(s.ptsProj))} pontos projetados`, fx('Fórmula', `Pontos projetados = pontos até hoje ÷ dias úteis trabalhados × ${n1(DIAS_MES)}.<br>Com eles o painel acha a faixa e o valor projetado.`))}
   </div>`;
 }
-function vMiniPP(rows, aps) {
+function vMiniPP(rows, aps) {                      // pendências em chips (só Admin e Operador)
+  if (!podeVerPend()) return '';
   const k = 'pp', sel = ui.sel && ui.sel.k === k ? ui.sel.n : null;
   const pend = aps.flatMap(a => a.R.pend.map(x => ({...x, uf: a.M.uf})));
   const alert = rows.filter(r => r.div || r.fora), aten = rows.filter(r => cadIncompleto(r.p) || r.b.O[0] > 0);
   const stat = rows.filter(r => r.p && NORM(r.status) !== 'ATIVO'), stC = {};
   stat.forEach(r => { const s = S(r.status).trim() || '(vazio)'; stC[s] = (stC[s] || 0) + 1; });
-  const card = (n, rot, num, desc) => `<button class="pc ${n}${sel === n ? ' sel' : ''}" data-act="selPend" data-k="${k}" data-n="${n}"><div class="t">${rot}</div><div class="n">${n0(num)}</div><div class="d">${desc}</div></button>`;
-  let html = `<div class="pend">
-    ${card('crit', 'CRÍTICO', pend.length, 'Nota ou retorno fora da tabela (recálculo)')}
-    ${card('alert', 'ALERTA', alert.length, `${rows.filter(r => r.div).length} com pontos diferentes do recálculo · ${rows.filter(r => r.fora).length} fora da d_Pessoal`)}
-    ${card('aten', 'ATENÇÃO', aten.length, 'Cadastro incompleto ou setor desconhecido')}
-    ${card('info', 'STATUS', stat.length, Object.entries(stC).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s, q]) => `${esc(s)} ${q}`).join(' · ') || 'Todos ativos')}
-  </div>${podeEditar() ? `<p class="hint" style="margin:-2px 0 10px"><button class="lnk" data-view="erros">${(n => n ? 'Ações pendentes: ' + n0(n) + ' · abrir a fila em Erros e alertas' : 'Nenhuma ação pendente · ver Erros e alertas')(contaAcoes())}</button></p>` : ''}`;
+  const chip = (n, um, varios, num, tit) => `<button class="pchip ${n}${sel === n ? ' sel' : ''}${num ? '' : ' zero'}" data-act="selPend" data-k="${k}" data-n="${n}" title="${esc(tit)}"><i></i><b>${n0(num)}</b> ${num === 1 ? um : varios}</button>`;
+  const na = contaAcoes();
+  let html = `<div class="pchips">
+    ${chip('crit', 'crítico', 'críticos', pend.length, 'CRÍTICO: nota ou retorno fora da tabela (recálculo)')}
+    ${chip('alert', 'alerta', 'alertas', alert.length, `ALERTA: ${rows.filter(r => r.div).length} com pontos diferentes do recálculo · ${rows.filter(r => r.fora).length} fora da d_Pessoal`)}
+    ${chip('aten', 'atenção', 'atenção', aten.length, 'ATENÇÃO: cadastro incompleto ou setor desconhecido')}
+    ${chip('info', 'fora de ativo', 'fora de ativo', stat.length, Object.entries(stC).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s, q]) => `${s} ${q}`).join(' · ') || 'Todos ativos')}
+    <button class="lnk" data-view="erros">${na ? `Ações pendentes: ${n0(na)} →` : 'Nenhuma ação pendente →'}</button></div>`;
   const tab = (head, body) => `<div class="lista"><div class="tbox"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
   if (sel === 'crit') html += pend.length ? tab('<th>UF</th><th>Origem</th><th>Valor na base</th><th>Tipo(s)</th><th class="num">Serviços</th><th></th>',
     pend.map(x => `<tr class="r-crit"><td>${x.uf}</td><td>${x.kind}</td><td class="wrap">${esc(x.valor)}</td><td>${esc([...x.tipos].join(', '))}</td><td class="num">${n0(x.servicos)}</td><td>${podeEditar() ? `<button class="lnk" data-act="servSel" data-uf="${x.uf}" data-mes="${ui.pp.mes}" data-ir="1">Decidir em Importar dados</button>` : ''}</td></tr>`).join('')) : '<div class="alerta al-ok">Nenhum valor fora da tabela.</div>';
@@ -1331,53 +1387,126 @@ function vMiniPP(rows, aps) {
   return html;
 }
 const COR_FX = ['#D3D1C7', '#9FE1CB', '#5DCAA5', '#1D9E75', '#0F6E56', '#085041', '#04342C'];
-function vFaixasDist(rows) {
-  const nomes = [...new Set(state.faixas.rows.filter(f => rows.some(r => r.uf === f.uf)).map(f => S(f.faixa)))].sort();
+const nomeFx = r => r.faixa ? S(r.faixa.faixa) : 'Sem faixa';
+const corFx = (uf, nome) => { const ns = [...new Set(state.faixas.rows.filter(f => f.uf === uf).map(f => S(f.faixa)))].sort(); return COR_FX[ns.indexOf(nome) + 1] || '#04342C'; };
+function vFaixasDist(rows) {                       // barra fina com a legenda na mesma linha; clicar filtra o ranking
+  const P = ui.pp, nomes = [...new Set(state.faixas.rows.filter(f => rows.some(r => r.uf === f.uf)).map(f => S(f.faixa)))].sort();
   const cats = ['Sem faixa', ...nomes], q = Object.fromEntries(cats.map(c => [c, 0]));
-  rows.forEach(r => { q[r.faixa ? S(r.faixa.faixa) : 'Sem faixa']++; });
-  const tot = rows.length || 1;
-  return `<div class="sec">Agentes por faixa</div><div class="gbox">
-    <div class="fxbar">${cats.map((c, i) => q[c] ? `<div style="flex:${q[c]};background:${COR_FX[i] || '#04342C'}" title="${c}: ${q[c]}"></div>` : '').join('')}</div>
-    <div class="row" style="gap:14px;margin-top:8px">${cats.map((c, i) => `<span class="hint"><i class="dot" style="background:${COR_FX[i] || '#04342C'}"></i>${c}: <b>${n0(q[c])}</b> (${Math.round(q[c] / tot * 100)}%)</span>`).join('')}</div></div>`;
+  rows.forEach(r => { q[nomeFx(r)] = (q[nomeFx(r)] || 0) + 1; });
+  const tot = rows.length || 1, cor = i => COR_FX[i] || '#04342C', curto = c => c === 'Sem faixa' ? c : c.replace(/^Faixa/i, 'F');
+  return `<div class="fxline"><span class="fxtit">Agentes por faixa</span>
+    <div class="fxbar fxbar-s">${cats.map((c, i) => q[c] ? `<button class="fxseg${P.fx === c ? ' on' : ''}" data-act="ppFx" data-v="${esc(c)}" style="flex:${q[c]};background:${cor(i)}" title="${esc(c)}: ${n0(q[c])} (${Math.round(q[c] / tot * 100)}%) · clique para filtrar o ranking"></button>` : '').join('')}</div>
+    <div class="fxlegs">${cats.map((c, i) => `<button class="fxleg${P.fx === c ? ' on' : ''}" data-act="ppFx" data-v="${esc(c)}" title="${esc(c)}: ${Math.round(q[c] / tot * 100)}% · clique para filtrar o ranking"><i class="dot" style="background:${cor(i)}"></i>${esc(curto(c))} <b>${n0(q[c])}</b></button>`).join('')}</div></div>`;
 }
 
 /* ---------- rankings ---------- */
-function vRankings(rows) {
+function vRankings(rows, ant) {
   const P = ui.pp, rk = (v, l) => `<button class="chip ${P.rk === v ? 'on' : ''}" data-act="ppRk" data-v="${v}">${l}</button>`;
-  const corpo = {geral: rkGeral, agente: rkAgente, regional: r => rkGrupo(r, 'regional'), seccional: r => rkGrupo(r, 'seccional')}[P.rk](rows);
-  return `<div class="bar" style="margin-top:.4rem"><span class="row">${rk('geral', 'Geral')}${rk('agente', 'Por agente')}${rk('regional', 'Por Regional')}${rk('seccional', 'Por Seccional')}</span>
+  const fxOk = r => !P.fx || nomeFx(r) === P.fx;
+  const rr = rows.filter(fxOk), antF = Object.fromEntries(Object.entries(ant || {}).map(([u, o]) => [u, {...o, rows: o.rows.filter(fxOk)}]));
+  const corpo = {geral: r => rkGeral(r, antF), agente: rkAgente, regional: r => rkGrupo(r, 'regional'), seccional: r => rkGrupo(r, 'seccional')}[P.rk](rr);
+  return `<div class="bar" style="margin-top:.4rem"><span class="row" style="align-items:center">${rk('geral', 'Geral')}${rk('agente', 'Por agente')}${rk('regional', 'Por Regional')}${rk('seccional', 'Por Seccional')}
+    ${P.fx ? `<button class="fxfil" data-act="ppFx" data-v="${esc(P.fx)}" title="Tirar o filtro de faixa">Faixa: ${esc(P.fx)} ×</button>` : ''}</span>
     <button class="btn btn-vd btn-sm" data-act="extrairCenira">Extrair Cenira (.xlsx)</button></div>${corpo}`;
 }
-const thV = '<th class="num">Produtividade</th><th class="num">Desconto</th><th class="num">Bônus</th><th class="num">Valor total</th><th class="num">Projeção</th>';
-const tdV = s => `<td class="num">${brl(s.prod)}</td><td class="num">${brl(s.dR)}</td><td class="num">${brl(s.bR)}</td><td class="num"><b>${brl(s.total)}</b></td><td class="num">${brl(s.proj)}</td>`;
-function rkGeral(rows) {
-  const ufs = [...new Set(rows.map(r => r.uf))].sort(), lin = (rot, rr) => { const s = somaRows(rr);
-    return `<tr><td><b>${rot}</b></td><td class="num">${n0(s.ag)}</td><td class="num">${n0(s.comFaixa)}</td><td class="num">${n0(Math.round(s.pts))}</td><td class="num">${n0(Math.round(s.ag ? s.pts / s.ag : 0))}</td>${tdV(s)}<td class="num">${brl(s.ag ? s.total / s.ag : 0)}</td></tr>`; };
-  const top = rows.slice().sort((a, b) => b.total - a.total || b.pts - a.pts).slice(0, 10);
-  return `<div class="tbox"><table><thead><tr><th>Estado</th><th class="num">Agentes</th><th class="num">Com faixa</th><th class="num">Pontos (soma)</th><th class="num">Pontos (média)</th>${thV}<th class="num">Total (média)</th></tr></thead><tbody>
-    ${ufs.map(u => lin(u, rows.filter(r => r.uf === u))).join('')}${ufs.length > 1 ? lin('Total', rows) : ''}</tbody></table></div>
-    <div class="sec" style="margin-top:1rem">Top 10 agentes</div>${tabAgentes(top, 0)}`;
+const pf1 = v => v.toLocaleString('pt-BR', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const pf2 = v => v.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+function vr(cur, prev, o = {}) {                   // variação contra o mês anterior: ▲ +qtd · %
+  if (prev === undefined || prev === null) return '';
+  const d = cur - prev;
+  if (Math.abs(d) < (o.dec ? 0.005 : 0.5)) return `<small class="vr nt">= ${o.qtd ? '0 · ' : ''}0,0%</small>`;
+  const bom = o.inv ? d < 0 : d > 0, q = o.qtd ? `${d > 0 ? '+' : '−'}${o.brl ? brl(Math.abs(d)) : n0(Math.round(Math.abs(d)))} · ` : '';
+  return `<small class="vr ${bom ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'} ${q}${prev ? pf1(Math.abs(d / prev * 100)) + '%' : 'novo'}</small>`;
 }
-function tabAgentes(lst, ini) {
+function vpp(cur, prev) {                          // variação em pontos percentuais
+  if (prev === undefined || prev === null) return '';
+  const d = cur - prev;
+  if (Math.abs(d) < 0.005) return '<small class="vr nt">= 0,00 p.p.</small>';
+  return `<small class="vr ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲ +' : '▼ −'}${pf2(Math.abs(d))} p.p.</small>`;
+}
+const legAnt = (ant, ufs) => { const t = ufs.filter(u => ant[u]).map(u => `${mesNome(ant[u].mes)}${ufs.length > 1 ? ` (${u})` : ''}`);
+  return t.length ? `Embaixo de cada valor: variação contra ${t.join(' · ')}.` : 'A variação contra o mês anterior aparece quando houver um mês anterior carregado.'; };
+function rkGeral(rows, ant) { return tabEstado(rows, ant) + vTop10(rows); }
+function tabEstado(rows, ant) {                    // tabela por estado, com variação contra o mês anterior
+  const ufs = [...new Set(rows.map(r => r.uf))].sort(), med = s => s.ag ? s.total / s.ag : 0;
+  const lin = (rot, s, p, tot) => `<tr${tot ? ' class="hit"' : ''}><td><b>${rot}</b></td>
+    <td class="num">${n0(s.ag)}<small class="sub">${n0(s.comFaixa)} com faixa (${s.ag ? Math.round(s.comFaixa / s.ag * 100) : 0}%)</small>${p ? vr(s.ag, p.ag, {qtd: true}) : ''}</td>
+    <td class="num">${n0(Math.round(s.pts))}${p ? vr(s.pts, p.pts) : ''}</td>
+    <td class="num" title="Produtividade ${brl(s.prod)} − Desconto ${brl(s.dR)} + Bônus ${brl(s.bR)}"><b>${brl(s.total)}</b>${p ? vr(s.total, p.total, {dec: true}) : ''}</td>
+    <td class="num">${brl(s.proj)}${p ? vr(s.proj, p.proj, {dec: true}) : ''}</td>
+    <td class="num">${brl(med(s))}${p ? vr(med(s), med(p), {dec: true}) : ''}</td></tr>`;
+  const pv = u => ant[u] ? somaRows(ant[u].rows) : null, pTot = ufs.length && ufs.every(u => ant[u]) ? somaRows(ufs.flatMap(u => ant[u].rows)) : null;
+  return `<div class="tbox"><table><thead><tr><th>Estado</th><th class="num">Agentes</th><th class="num">Pontos</th><th class="num">Valor total</th><th class="num">Projeção</th><th class="num">Média por agente</th></tr></thead><tbody>
+    ${ufs.map(u => lin(u, somaRows(rows.filter(r => r.uf === u)), pv(u))).join('')}${ufs.length > 1 ? lin('MA + PI', somaRows(rows), pTot, true) : ''}
+    ${ufs.length ? '' : '<tr><td colspan="6" class="vazio">Nenhum agente com esses filtros.</td></tr>'}</tbody></table></div>
+    <p class="hint" style="margin:-2px 0 6px">${legAnt(ant, ufs)} Passe o mouse no valor total para ver produtividade, desconto e bônus.</p>`;
+}
+const T10 = {todos: 'Todos', leit: 'Leitura', cob: 'Cobrança'};
+const GRP_CURTO = {'Leitura': 'Leitura', 'Cobrança e Negociação': 'Cobrança', 'Outros': 'Outros'};
+const grpOk = (r, g) => g === 'todos' || (g === 'leit' ? r.grupo === 'Leitura' : r.grupo === 'Cobrança e Negociação');
+const capW = w => w ? w.charAt(0) + w.slice(1).toLowerCase() : '';
+const nomeCurto = n => { const p = S(n).trim().split(/\s+/).filter(Boolean); return p.length > 1 ? capW(p[0]) + ' ' + capW(p[p.length - 1]) : capW(p[0] || ''); };
+function vTop10(rows) {                            // top 10 dividido em MA e PI
+  const P = ui.pp, ufs = [...new Set(rows.map(r => r.uf))].sort();
+  const card = uf => {
+    const g = (P.t10 || {})[uf] || 'todos', all = rows.filter(r => r.uf === uf), sel = all.filter(r => grpOk(r, g));
+    const lst = sel.slice().sort((a, b) => b.total - a.total || b.pts - a.pts).slice(0, 10), max = lst[0] ? lst[0].total : 0;
+    return `<div class="t10"><div class="t10-hd"><b>${uf} · Top 10</b><span class="t10-tg">${Object.entries(T10).map(([k, l]) => `<button class="${g === k ? 'on' : ''}" data-act="ppT10" data-uf="${uf}" data-v="${k}">${l}</button>`).join('')}</span></div>
+      <table><thead><tr><th></th><th>Agente · seccional</th><th>Faixa</th><th class="num">Pontos</th><th class="num">Valor</th></tr></thead><tbody>
+      ${lst.map((r, i) => `<tr data-act="agDet" data-uf="${r.uf}" data-tate="${esc(r.tate)}"><td class="t10-p${i < 3 ? ' o' : ''}">${i + 1}</td>
+        <td class="t10-n" title="${esc(r.nome)} · ${esc(r.tate)} · ${esc(r.funcao)}">${esc(nomeCurto(r.nome) || r.tate)}<small>${esc(S(r.seccional).trim() || '—')} · ${esc(GRP_CURTO[r.grupo] || r.grupo)}</small></td>
+        <td>${r.faixa ? `<span class="t10-fx" style="background:${corFx(r.uf, nomeFx(r))}">${esc(nomeFx(r).replace(/^Faixa/i, 'F'))}</span>` : '<span class="hint">—</span>'}</td>
+        <td class="num">${n0(Math.round(r.pts))}</td><td class="num">${brl(r.total)}<div class="t10-b" style="width:${max > 0 ? Math.max(2, Math.round(r.total / max * 100)) : 0}%"></div></td></tr>`).join('') || '<tr><td colspan="5" class="vazio">Nenhum agente com esses filtros.</td></tr>'}
+      </tbody></table><div class="hint">${n0(all.length)} agentes${g !== 'todos' ? ` · ${n0(sel.length)} de ${T10[g]}` : ''}</div></div>`;
+  };
+  return `<div class="sec" style="margin-top:1rem">Top 10 agentes</div><div class="t10s">${ufs.map(card).join('') || '<div class="hint">Nenhum agente com esses filtros.</div>'}</div>`;
+}
+function tabAgentes(lst, ini) {                    // 1 linha por agente
   return `<div class="tbox"><table><thead><tr><th>#</th><th>Agente</th><th>UF</th><th class="num">Pontos</th><th>Faixa</th><th>Próxima faixa</th><th class="num">Produtividade</th><th class="num">Desconto</th><th class="num">Bônus</th><th class="num">Valor total</th><th class="num">Projeção</th><th>Status</th><th></th></tr></thead><tbody>
   ${lst.map((r, i) => { const base = r.faixa ? toNum(r.faixa.qtd) : 0, alvo = r.prox ? toNum(r.prox.qtd) : 0, pr = r.prox ? Math.max(0, Math.min(1, (r.pts - base) / Math.max(1, alvo - base))) : 1;
     return `<tr class="${r.div || r.fora ? 'r-alert' : ''}" data-act="agDet" data-uf="${r.uf}" data-tate="${esc(r.tate)}" style="cursor:pointer">
-    <td>${ini + i + 1}</td><td class="wrap"><b>${esc(r.nome) || '—'}</b><br><span class="hint">${esc(r.tate)} · ${esc(r.funcao)} · ${esc(r.regional)}</span></td><td>${r.uf}</td>
+    <td>${ini + i + 1}</td><td class="ag1" title="${esc(r.nome)} · ${esc(r.tate)} · ${esc(r.funcao)} · ${esc(r.regional)}"><b>${esc(r.nome) || '—'}</b> <span class="hint">· ${esc(r.tate)}</span></td><td>${r.uf}</td>
     <td class="num">${n1(r.pts)}</td><td>${r.faixa ? esc(r.faixa.faixa) : '<span class="hint">—</span>'}</td>
-    <td>${r.prox ? `<div class="prog"><div style="width:${Math.round(pr * 100)}%"></div></div><span class="hint">${esc(r.prox.faixa)} · faltam ${n1(r.falta)}</span>` : '<span class="pill p-ok">faixa máxima</span>'}</td>
+    <td>${r.prox ? `<div class="prog1"><div class="prog"><div style="width:${Math.round(pr * 100)}%"></div></div><span class="hint">${esc(r.prox.faixa)} · faltam ${n1(r.falta)}</span></div>` : '<span class="pill p-ok">faixa máxima</span>'}</td>
     <td class="num">${brl(r.prod)}</td><td class="num">${r.dPct === null ? '<span class="hint">aguardando</span>' : brl(r.dR)}</td><td class="num">${r.leit ? (r.bon.pend ? '<span class="hint">aguardando</span>' : brl(r.bR)) : '<span class="hint">—</span>'}</td>
     <td class="num"><b>${brl(r.total)}</b></td><td class="num">${brl(r.totalProj)}</td><td>${esc(r.status) || '—'}</td>
     <td>${r.div ? '<span class="pill p-alert" title="Pontos da planilha diferentes do recálculo">⚠ recálculo</span>' : ''}${r.fora ? '<span class="pill p-alert">fora da d_Pessoal</span>' : ''}</td></tr>`; }).join('') || '<tr><td colspan="13" class="vazio">Nenhum agente com esses filtros.</td></tr>'}
   </tbody></table></div>`;
 }
+
+/* ---------- serviços por tipo e validade ---------- */
+function somaTipos(rows) { const t = {}; rows.forEach(r => Object.entries(r.tp || {}).forEach(([k, v]) => { const o = t[k] || (t[k] = [0, 0]); o[0] += v[0]; o[1] += v[1]; })); return t; }
+function vTipos(rows, aps, ant) {
+  const ufs = aps.map(a => a.M.uf), mes = aps[0] ? mesNome(aps[0].M.mes) : '';
+  const tit = `<div class="sec" style="margin-top:1rem">Serviços por tipo e validade</div>`;
+  if (rows.length && !rows.some(r => r.tp)) return tit + `<div class="alerta al-warn">Esta visão aparece depois de ${podeVerPend() ? 'publicar de novo os resultados do mês' : 'uma nova publicação dos resultados'}.</div>`;
+  const cur = somaTipos(rows), temAnt = ufs.length && ufs.every(u => ant[u] && ant[u].rows.some(r => r.tp)), prev = temAnt ? somaTipos(ufs.flatMap(u => ant[u].rows)) : null;
+  const negOk = aps.some(a => a.neg) || !!cur.NG;
+  const tot = v => v ? v[0] + v[1] : 0, TS = Object.values(cur).reduce((x, v) => x + v[0], 0), PS = prev ? Object.values(prev).reduce((x, v) => x + v[0], 0) : 0;
+  const tipos = Object.keys(cur); if (!tipos.includes('NG')) tipos.push('NG');
+  tipos.sort((a, b) => ((cur[b] || [0])[0] - (cur[a] || [0])[0]) || (tot(cur[b]) - tot(cur[a])) || a.localeCompare(b));
+  const lin = (k, c, p, total) => {
+    const sh = TS ? c[0] / TS * 100 : 0, psh = p && PS ? p[0] / PS * 100 : null;
+    return `<tr${total ? ' class="hit"' : ''}><td>${total ? '<b>Total</b>' : esc(k)}${k === 'NG' && !total ? '<span class="tag">base Negociação</span>' : ''}</td>
+      <td class="num">${n0(tot(c))}${p ? vr(tot(c), tot(p), {qtd: true}) : ''}</td>
+      <td class="num">${n0(c[0])}${p ? vr(c[0], p[0], {qtd: true}) : ''}</td>
+      <td class="num">${n0(c[1])}${p ? vr(c[1], p[1], {qtd: true, inv: true}) : ''}</td>
+      <td class="num">${total ? '100%' : `${pf2(sh)}%${!c[0] && c[1] ? '<small class="sub">sempre n</small>' : p ? vpp(sh, psh) : ''}<div class="shb" style="width:${Math.min(100, Math.max(c[0] ? 2 : 0, Math.round(sh)))}%"></div>`}</td></tr>`;
+  };
+  const corpo = tipos.map(k => k === 'NG' && !negOk ? `<tr><td>NG<span class="tag">base Negociação</span></td><td colspan="4" class="hint">Base de Negociação de ${mes} não carregada</td></tr>` : lin(k, cur[k] || [0, 0], prev ? (prev[k] || [0, 0]) : null)).join('');
+  const tc = Object.values(cur).reduce((x, v) => [x[0] + v[0], x[1] + v[1]], [0, 0]), tpv = prev ? Object.values(prev).reduce((x, v) => [x[0] + v[0], x[1] + v[1]], [0, 0]) : null;
+  return tit + `<div class="tbox"><table><thead><tr><th>Tipo</th><th class="num">Total</th><th class="num">Válido (s)</th><th class="num">Não válido (n)</th><th class="num">% dos válidos</th></tr></thead><tbody>
+    ${rows.length ? corpo + lin('', tc, tpv, true) : '<tr><td colspan="5" class="vazio">Nenhum agente com esses filtros.</td></tr>'}</tbody></table></div>
+    <p class="hint" style="margin:-2px 0 6px">Validade (s / n) da base A1; NG vem da base de Negociação. % dos válidos = válidos do tipo ÷ total de válidos do mês; embaixo, quanto essa participação subiu ou caiu. Em "Não válido", cair é bom (verde). ${legAnt(ant, ufs)} Segue os filtros do painel.</p>`;
+}
+
 function rkAgente(rows) {
-  const P = ui.pp, q = NORM(P.q);
-  let lst = q ? rows.filter(r => NORM(r.nome).includes(q) || NORM(r.tate).includes(q) || NORM(r.cod).includes(q)) : rows.slice();
+  const P = ui.pp;
+  let lst = rows.slice();                                      // a pesquisa fica na barra de filtros (vale para o painel todo)
   const ord = {total: (a, b) => b.total - a.total || b.pts - a.pts, pts: (a, b) => b.pts - a.pts, falta: (a, b) => (a.prox ? a.falta : Infinity) - (b.prox ? b.falta : Infinity), proj: (a, b) => b.totalProj - a.totalProj}[P.ord];
   lst.sort(ord);
   const pp = 50, pags = Math.max(1, Math.ceil(lst.length / pp)); if (P.pg >= pags) P.pg = pags - 1;
-  return `<div class="row" style="margin-bottom:8px"><input id="ppQ" placeholder="Buscar nome ou matrícula" value="${esc(P.q)}" style="width:240px">
-    <select data-act-change="pp" data-f="ord">${[['total', 'Ordenar: valor total'], ['pts', 'Ordenar: pontos'], ['falta', 'Ordenar: mais perto da próxima faixa'], ['proj', 'Ordenar: projeção']].map(([v, l]) => `<option value="${v}" ${v === P.ord ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+  return `<div class="row" style="margin-bottom:8px"><select data-act-change="pp" data-f="ord">${[['total', 'Ordenar: valor total'], ['pts', 'Ordenar: pontos'], ['falta', 'Ordenar: mais perto da próxima faixa'], ['proj', 'Ordenar: projeção']].map(([v, l]) => `<option value="${v}" ${v === P.ord ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     ${tabAgentes(lst.slice(P.pg * pp, P.pg * pp + pp), P.pg * pp)}
     <div class="pag"><span>${n0(lst.length)} agentes · página ${P.pg + 1} de ${pags}</span><span class="row"><button class="btn btn-s btn-sm" data-act="ppPg" data-p="${P.pg - 1}" ${P.pg ? '' : 'disabled'}>Anterior</button><button class="btn btn-s btn-sm" data-act="ppPg" data-p="${P.pg + 1}" ${P.pg + 1 < pags ? '' : 'disabled'}>Próxima</button></span></div>`;
 }
@@ -1464,20 +1593,6 @@ function extrairCenira() {
 }
 
 /* ---------- situação das Tabelas Base (rodapé do painel) ---------- */
-function vSituacao() {
-  const iP = {MA: issuesPessoal('MA'), PI: issuesPessoal('PI')}, iC = issuesCriterios(), iF = issuesFaixas(), iB = issuesBonus();
-  const linha = (nome, iss, sub, info) => `<tr><td><b>${nome}</b></td><td>${info}</td><td><span class="pill p-crit">${conta(iss, 'crit')}</span></td><td><span class="pill p-alert">${conta(iss, 'alert')}</span></td><td><span class="pill p-aten">${conta(iss, 'aten')}</span></td><td><button class="lnk" data-act="irSub" data-sub="${sub}">Abrir</button></td></tr>`;
-  const pesInfo = uf => { const p = state.pessoal[uf]; return p.rows.length ? `${n0(p.rows.length)} pessoas · ${n0(p.rows.filter(r => STATUS_ACOMP(r.status)).length)} em acompanhamento` : '<span class="pill p-cz">Não carregada</span>'; };
-  return `<details class="gbox" style="margin-top:1rem"><summary class="sec" style="cursor:pointer;margin:0">Situação das Tabelas Base e das cargas</summary><div style="margin-top:10px">
-  <div class="tbox"><table><thead><tr><th>Tabela</th><th>Conteúdo</th><th>Crítico</th><th>Alerta</th><th>Atenção</th><th></th></tr></thead><tbody>
-    ${linha('d_Pessoal MA', iP.MA, 'pesMA', pesInfo('MA'))}${linha('d_Pessoal PI', iP.PI, 'pesPI', pesInfo('PI'))}
-    ${linha('Critérios e Pesos', iC, 'cri', esc(state.criterios.fonte || ''))}${linha('Faixas e Fator', iF, 'fai', esc(state.faixas.fonte || ''))}${linha('Bônus Cenira', iB, 'bon', esc(state.bonus.fonte || ''))}
-  </tbody></table></div>
-  <div class="tbox"><table><thead><tr><th>Base de serviço</th><th>Mês</th><th>Arquivo</th><th class="num">Linhas</th><th class="num">Agentes</th><th>Carregada em</th><th></th></tr></thead><tbody>
-    ${(state.servIndex || []).slice().sort((a, b) => b.mes.localeCompare(a.mes) || a.uf.localeCompare(b.uf)).map(x => `<tr><td><b>${x.uf}</b></td><td>${mesNome(x.mes)}</td><td>${esc(x.arquivo)}</td><td class="num">${n0(x.linhas)}</td><td class="num">${n0(x.agentes)}</td><td>${esc(x.data)}</td><td><button class="lnk" data-act="servSel" data-uf="${x.uf}" data-mes="${x.mes}" data-ir="1">Abrir</button></td></tr>`).join('') || '<tr><td colspan="7" class="vazio">Nenhuma base carregada.</td></tr>'}
-  </tbody></table></div></div></details>`;
-}
-
 /* =====================================================================
    ERROS E ALERTAS — todas as pendências num só lugar
    ===================================================================== */
@@ -2781,11 +2896,12 @@ function negAnalise(uf, mes) {
   for (const [c, lst] of Object.entries(D.ag)) {
     const P = cod.get(c); if (!P || P.uf !== uf) continue;
     const tate = S(P.r.tate).trim(); if (!tate) { semTate.push(c); continue; }
-    const o = porTate.get(tate) || {pts: 0, serv: 0, rc: 0, pend: 0, dias: new Float64Array(32), difs: new Map()}; porTate.set(tate, o);
+    const o = porTate.get(tate) || {pts: 0, serv: 0, servN: 0, rc: 0, pend: 0, dias: new Float64Array(32), difs: new Map()}; porTate.set(tate, o);
     for (const [dia, ret, sv, q] of lst) {
       let v; if (a1 === undefined) v = 2; else if (a1 !== 'S') v = 0; else { const rr = R.B11.get(NORM(ret)); v = rr === undefined ? 2 : rr === 'S' ? 1 : 0; }
       const pl = sv === 1 && peso !== null ? q * peso : 0, rc = v === 1 && peso !== null ? q * peso : 0;
       if (sv === 1) { o.pts += pl; o.serv += q; if (dia > 0 && dia < 32) o.dias[dia] += pl; }
+      if (sv === 0) o.servN += q;
       if (sv === 2) sv2 += q;
       o.rc += rc;
       const valor = ret || '(sem retorno)';
@@ -3093,7 +3209,7 @@ async function publicar(uf, mes, silencioso) {
   const M = await getServ(uf, mes); if (!M) return false;
   const a = apurarUF(M);
   const linhas = a.rows.map(r => ({tate: S(r.tate), regional: S(r.regional).trim().toUpperCase(), dados: pubRow(r)}));
-  const resumo = {arquivo: M.arquivo, carregado: M.data, dias: a.dias, diasCalc: a.diasCalc, ultimo: a.ultimo, agentes: linhas.length,
+  const resumo = {arquivo: M.arquivo, carregado: M.data, dias: a.dias, diasCalc: a.diasCalc, ultimo: a.ultimo, agentes: linhas.length, neg: !!a.neg,
     pend: a.R.pend.map(x => ({kind: x.kind, valor: x.valor, tipos: [...x.tipos], servicos: x.servicos})),
     faixas: state.faixas.rows.filter(f => f.uf === uf), bonus: Object.fromEntries(['D1', 'D2', 'D3'].map(d => [d, state.bonus[d].filter(r => r.uf === uf)]))};
   const {error} = await sb.rpc('publicar_resultados', {p_uf: uf, p_mes: mes, p_linhas: linhas, p_resumo: resumo});
@@ -3119,7 +3235,7 @@ async function lerPublicado(uf, mes) {
     if (data.length < 1000) break;
   }
   const d = rz.dados;
-  pubCache.set(uf + '|' + mes, {M: {uf, mes, arquivo: d.arquivo}, rows, dias: d.dias, diasCalc: d.diasCalc, ultimo: d.ultimo, R: {pend: d.pend || []}, publicado: rz.publicado_em});
+  pubCache.set(uf + '|' + mes, {M: {uf, mes, arquivo: d.arquivo}, rows, dias: d.dias, diasCalc: d.diasCalc, ultimo: d.ultimo, R: {pend: d.pend || []}, neg: !!d.neg, publicado: rz.publicado_em});
 }
 function obterAps(ufs, mes) {               // Admin/Operador: calcula da base · Gestor/Visualizador: lê o publicado
   if (podeEditar()) {
@@ -3328,6 +3444,9 @@ document.addEventListener('click', async e => {
     case 'irSub': ui.view = 'base'; ui.sub = b.dataset.sub; ui.sel = null; render(); break;
     case 'ppUf': ui.pp.uf = b.dataset.v; ui.pp.reg = ''; ui.pp.pg = 0; ui.sel = null; render(); break;
     case 'ppRk': ui.pp.rk = b.dataset.v; ui.pp.pg = 0; render(); break;
+    case 'ppFx': ui.pp.fx = ui.pp.fx === b.dataset.v ? '' : b.dataset.v; ui.pp.pg = 0; render(); break;
+    case 'ppT10': ui.pp.t10 = {...(ui.pp.t10 || {}), [uf]: b.dataset.v}; render(); break;
+    case 'ppQLimpa': ui.pp.q = ''; ui.pp.pg = 0; render(); break;
     case 'ppPg': ui.pp.pg = Math.max(0, +b.dataset.p); render(); break;
     case 'agDet': agDet(b.dataset.uf, b.dataset.tate); break;
     case 'extrairCenira': extrairCenira(); break;
