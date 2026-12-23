@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-UwzYccffECj74eUYSP5lOq8xDmjoOl41njl7DtcIu0M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-PEOvDVPSehVy8aNyUn0csF7+8dCaPokr5dYfoSfaK3c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>Campanha Operacional e Administrativa - CENEGED MA/PI</title>
@@ -482,6 +482,8 @@ function faixaDe(uf, pontos) {
 }
 
 /* ---------- pendências (mini painéis) ---------- */
+const ESPACO_A_MAIS = v => /^\s|\s$|\s{2,}/.test(S(v));
+const SEM_ESP = v => S(v).replace(/\s+/g, ' ').trim();
 function issuesPessoal(uf) {
   const rows = state.pessoal[uf].rows, out = [];
   const conta = (campo) => { const m = {}; rows.forEach(r => { const v = S(r[campo]).trim(); if (v && !TATE_PLACEHOLDER(v)) (m[v] = m[v] || []).push(r); }); return m; };
@@ -500,10 +502,10 @@ function issuesPessoal(uf) {
     const c = S(r.cng);
     if (c && !SEM_INFO(c) && !(uf === 'MA' ? /^\d{6}$/ : /^\d{4,6}$/).test(c)) add('aten', `Matrícula CNG fora do padrão ("${c}")`);
     if (S(r.status).trim() && !SEM_INFO(r.status) && !STATUS_LISTA.includes(S(r.status).trim())) add('aten', `Status com grafia diferente ("${S(r.status)}")`);
-    const esp = PES_COLS.filter(([k]) => S(r[k]) !== S(r[k]).trim()).map(([, l]) => l);
-    if (esp.length) add('aten', 'Espaço sobrando: ' + esp.join(', '));
+    const esp = PES_COLS.filter(([k]) => ESPACO_A_MAIS(r[k])).map(([, l]) => l);   // início, fim ou espaço duplo (23/12: segue o fluxo de edição)
+    if (esp.length) add('alert', 'Espaço sobrando: ' + esp.join(', '));
     if (r.ausente) add('aten', 'Não veio na última carga');
-    const dvg = camposEditados(r).filter(k => r.planilha && r.planilha[k] !== undefined && S(r.planilha[k]) !== S(r[k]));
+    const dvg = camposEditados(r).filter(k => r.planilha && r.planilha[k] !== undefined && SEM_ESP(r.planilha[k]) !== SEM_ESP(r[k]));   // diferença só de espaço não avisa
     if (dvg.length) add('aten', 'Corrigido no painel, a planilha carregada traz outro valor: ' + dvg.map(k => `${NOME_CAMPO_PES[k]} (planilha: "${S(r.planilha[k])}")`).join(', '));
   });
   return out;
@@ -2378,7 +2380,7 @@ function camposComPendencia(uf, r) {
     else if (/^Matrícula TATE fora do padrão/.test(m)) marca('tate', i.nivel, `${rot}: TATE fora do padrão (só aviso)`);
     else if (/^Matrícula CNG fora do padrão/.test(m)) marca('cng', i.nivel, `${rot}: CNG fora do padrão (só aviso)`);
     else if (/^Status com grafia diferente/.test(m)) marca('status', i.nivel, `${rot}: grafia diferente da lista (só aviso)`);
-    else if (/^Espaço sobrando: /.test(m)) m.replace(/^Espaço sobrando: /, '').split(', ').forEach(l => marca(porRot[NORM(l)], i.nivel, `${rot}: espaço sobrando no início ou no fim (só aviso)`));
+    else if (/^Espaço sobrando: /.test(m)) m.replace(/^Espaço sobrando: /, '').split(', ').forEach(l => marca(porRot[NORM(l)], i.nivel, `${rot}: espaço a mais (no início, no fim ou espaço duplo)`));
     else if (/^Corrigido no painel, a planilha/.test(m)) PES_COLS.forEach(([k, l]) => { if (m.includes(l + ' (planilha:')) marca(k, i.nivel, `${rot}: planilha traz outro valor (só aviso)`); });
   });
   return out;
@@ -2407,7 +2409,7 @@ function formEditarPessoa(uf, id) {
       : `<input id="e_${k}" value="${esc(v)}" autocomplete="off">`;
     const trava = ed.has(k) ? `<span class="hint" style="display:block;margin-top:2px">🔒 Corrigido no painel: a próxima carga da planilha não desfaz esta correção${r.planilha && r.planilha[k] !== undefined && S(r.planilha[k]) !== v ? ` (planilha traz "${esc(r.planilha[k])}")` : ''} · <label style="display:inline"><input type="checkbox" id="lib_${k}"> voltar a seguir a planilha</label></span>` : '';
     const pc = pend[k], hl = pc ? ` campo-${pc.tipo}" data-hl="${pc.tipo}" data-orig="${esc(v)}" data-vazio="${pc.vazio ? 1 : 0}` : '';
-    return `<label class="fld${hl}">${l}${k === 'tate' || k === 'nome' ? ' *' : ''}${inp}${pc ? `<span class="campo-ms">${esc([...new Set(pc.msgs)].join(' · '))}</span>` : ''}${trava}</label>`;
+    return `<label class="fld${hl}">${l}${k === 'tate' || k === 'nome' ? ' *' : ''}${inp}${pc ? `<span class="campo-ms">${esc([...new Set(pc.msgs)].join(' · '))}</span>` : ''}${ESPACO_A_MAIS(v) && k !== 'status' ? `<span class="campo-ms">Hoje está "${esc(v).replace(/\s/g, '·')}" (· = espaço) · <button class="lnk" type="button" data-act="tirarEsp" data-k="${k}">Tirar espaços a mais</button></span>` : ''}${trava}</label>`;
   };
   const nEr = Object.values(pend).filter(x => x.tipo === 'er').length, nAv = Object.values(pend).filter(x => x.tipo === 'av').length;
   const mesesB = [...new Set([...(state.servIndex || []).filter(x => x.uf === uf).map(x => x.mes), ...Object.keys(state.bonusMan || {}).filter(k => k.startsWith(uf + '|') && state.bonusMan[k][S(r.tate).trim()]).map(k => k.split('|')[1])])].sort().reverse();
@@ -2481,10 +2483,10 @@ const ehCiente = k => !!(state.cientes && state.cientes[k]);
 const GRUPOS = [
   {k: 'decidir',   t: 'Decidir notas e retornos fora da tabela', d: 'Em lote: Conta / Não conta. Entra nos Critérios e corrige o recálculo.', un: 'valores', b: 'Decidir'},
   {k: 'div',       t: 'Revisar divergência tabela × sistema', d: 'Ver agentes, abrir Critérios ou marcar ciente.', un: 'itens', b: 'Revisar'},
-  {k: 'completar', t: 'Completar cadastro na d_Pessoal', d: 'Sem TATE, matrícula repetida ou dado ausente. Abre a edição do agente.', un: 'agentes', b: 'Completar'},
+  {k: 'completar', t: 'Completar cadastro na d_Pessoal', d: 'Sem TATE, matrícula repetida, dado ausente ou espaço a mais. Abre a edição do agente.', un: 'agentes', b: 'Completar'},
   {k: 'cadastrar', t: 'Cadastrar agentes com serviço', d: 'Estão na base de serviço e fora da d_Pessoal.', un: 'agentes', b: 'Cadastrar'},
   {k: 'tabelas',   t: 'Conferir tabelas e planilhas do mês', d: 'Critérios, pesos, Faixas, Bônus e as planilhas de Negociação, Bônus do mês e Descontos.', un: 'itens', b: 'Conferir'},
-  {k: 'aviso',     t: 'Só aviso: formato e grafia', d: 'Espaço sobrando, matrícula fora do padrão, grafia. Sem ação no painel.', un: 'avisos', b: 'Ver'}
+  {k: 'aviso',     t: 'Só aviso: formato e grafia', d: 'Matrícula fora do padrão e grafia. Sem ação no painel.', un: 'avisos', b: 'Ver'}
 ];
 const ORD_N = {crit: 0, alert: 1, aten: 2};
 
@@ -3446,6 +3448,7 @@ document.addEventListener('click', async e => {
     case 'ppRk': ui.pp.rk = b.dataset.v; ui.pp.pg = 0; render(); break;
     case 'ppFx': ui.pp.fx = ui.pp.fx === b.dataset.v ? '' : b.dataset.v; ui.pp.pg = 0; render(); break;
     case 'ppT10': ui.pp.t10 = {...(ui.pp.t10 || {}), [uf]: b.dataset.v}; render(); break;
+    case 'tirarEsp': { const i = $('#e_' + b.dataset.k); if (i) { i.value = SEM_ESP(i.value); i.dispatchEvent(new Event('input', {bubbles: true})); } break; }
     case 'ppQLimpa': ui.pp.q = ''; ui.pp.pg = 0; render(); break;
     case 'ppPg': ui.pp.pg = Math.max(0, +b.dataset.p); render(); break;
     case 'agDet': agDet(b.dataset.uf, b.dataset.tate); break;
