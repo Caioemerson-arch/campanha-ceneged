@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-wL2eZ8dbLAuyDiYr/zBk0skXCEZINZWOv81CyPwc5Gg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-KuKNPLq9CDWdeOUqnRqJ12eNfWQBlJJJThpQV/v8Vvg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>Campanha Operacional e Administrativa - CENEGED MA/PI</title>
@@ -221,6 +221,7 @@ button.fm{cursor:pointer}button.fm:hover,.fm.sel{border-color:var(--pt)}
 .prog1{display:flex;align-items:center;gap:6px}.prog1 .prog{width:60px;flex:none;margin:0}
 .tag{font-size:9px;border:1px solid var(--bd);border-radius:4px;padding:0 4px;color:var(--tx2);margin-left:4px;font-weight:400}
 .rc-bar{height:4px;border-radius:2px;background:#E24B4A;margin:2px 0 0 auto;max-width:120px}.rc-bar.pos{background:#378ADD}
+.tbox tr.rc-ci td{color:var(--tx2);background:#f7f7f5}
 .rc-fx0{font-size:10px;border-radius:4px;padding:1px 5px;background:var(--bg);color:var(--tx2);border:1px solid var(--bd)}
 .shb{height:4px;border-radius:2px;background:var(--vd);margin:2px 0 0 auto;max-width:90px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
@@ -982,6 +983,7 @@ function mapasRegras(uf) {
   const B11 = new Map(c.B11.map(r => [NORM(r.retorno), NORM(r.prod)]));
   return {A1, A2, A21, B1, B11};
 }
+const ckDiv = (uf, tipo, origem, chave, painel, sistema, soPontos) => `e|Base de serviço|${uf}|${tipo} · ${origem} "${chave}": tabela ${painel} × sistema ${sistema}${soPontos ? ' (pontos)' : ''}`;   // mesma chave do "Ciente" da fila
 const codNota = t => NORM(S(t).split(' - ')[0]).slice(0, 4).trim() || NORM(t).slice(0, 3);
 function calcularServico(M) {
   const R = mapasRegras(M.uf), d = M.dic, c = M.col, n = M.n;
@@ -999,8 +1001,8 @@ function calcularServico(M) {
   const prodS = d.prod.map(p => NORM(p) === 'PRODUTIVO');
   const negT = d.tipo.map(t => NORM(t) === 'NG'), negS = d.setor.map(x => NORM(x).startsWith('NEGOCIA'));
   const sisV = d.valSis.map(v => { const x = NORM(v); return x === 'S' ? 1 : x === 'N' ? 0 : 2; });
-  const val = new Uint8Array(n), pts = new Float64Array(n);
-  const pend = new Map(), div = new Map(), semPeso = new Map(), ag = new Map();
+  const val = new Uint8Array(n), pts = new Float64Array(n), ac = new Uint8Array(n);   // ac = divergência com "Ciente": o recálculo aceita a planilha (23/12)
+  const pend = new Map(), div = new Map(), semPeso = new Map(), ag = new Map(), ciCache = new Map();
   let tServ = 0, tVal = 0, tPend = 0, tPts = 0, tPtsSis = 0, servConc = 0, servComp = 0, sisFora = 0, sisForaServ = 0;
   for (let i = 0; i < n; i++) {
     const ti = c.tipo[i], kind = c.kind[i], ch = c.chave[i], cnt = c.cnt[i];
@@ -1031,7 +1033,9 @@ function calcularServico(M) {
         if (!difV && !difP) servConc += cnt;
         else { const kn = kind ? kindNome[kind] : 'Sem nota/retorno', ch2 = kind ? d.chave[ch] : '(' + d.prod[c.prod[i]] + ')';
           const k = d.tipo[ti] + '|' + kn + '|' + ch2 + '|' + v + '|' + sv; const o = div.get(k) || {tipo: d.tipo[ti], origem: kn, chave: ch2, painel: v ? 's' : 'n', sistema: sv ? 's' : 'n', tipoDiv: difV ? 'Validade' : 'Pontos', servicos: 0, linhas: 0, pts: 0, ptsSis: 0, agentes: new Map()};
-          o.servicos += cnt; o.linhas++; o.pts += p; o.ptsSis += isNaN(ps) ? 0 : ps; o.agentes.set(c.ag[i], (o.agentes.get(c.ag[i]) || 0) + cnt); div.set(k, o); }
+          o.servicos += cnt; o.linhas++; o.pts += p; o.ptsSis += isNaN(ps) ? 0 : ps; o.agentes.set(c.ag[i], (o.agentes.get(c.ag[i]) || 0) + cnt); div.set(k, o);
+          let ci = ciCache.get(k); if (ci === undefined) { o.ck = ckDiv(M.uf, o.tipo, kn, ch2, o.painel, o.sistema, v === sv); ci = ehCiente(o.ck); ciCache.set(k, ci); }
+          if (ci) { ac[i] = 1; p = sv === 1 && !isNaN(ps) ? ps : 0; } }
       }
     }
     const ai = c.ag[i]; let A = ag.get(ai);
@@ -1041,7 +1045,7 @@ function calcularServico(M) {
   }
   const pesUF = new Map(state.pessoal[M.uf].rows.filter(r => S(r.tate).trim()).map(r => [S(r.tate).trim(), r]));
   const fora = []; d.ag.forEach((tt, ai) => { const t = S(tt).trim(), A = ag.get(ai) || {pontos: 0, servicos: 0}; if (!pesUF.has(t)) fora.push({tate: tt, ...(M.ag[tt] || {}), pontos: A.pontos, servicos: A.servicos}); });
-  return {val, pts, pend: [...pend.values()].sort((a, b) => b.servicos - a.servicos), div: [...div.values()].sort((a, b) => b.servicos - a.servicos),
+  return {val, pts, ac, pend: [...pend.values()].sort((a, b) => b.servicos - a.servicos), div: [...div.values()].sort((a, b) => b.servicos - a.servicos),
     semPeso: [...semPeso.values()], fora, ag, pesUF, tot: {tServ, tVal, tPend, tPts, tPtsSis, servConc, servComp, sisFora, sisForaServ}};
 }
 const issuesServ = R => ({crit: R.pend.length, alert: R.div.length + R.semPeso.length + R.fora.length, aten: R.sisFora ? 1 : 0});
@@ -1495,54 +1499,66 @@ function dadosRecalc(rows, aps) {
     ags.push({r, lst, cp: lst[0] || null, cpPct: lst[0] && tot ? Math.abs(lst[0].rc - lst[0].pl) / tot : 0, causas: new Set(lst.map(x => x.causa)), chaves: new Set(lst.map(x => r.uf + '|' + x.k)),
       fxRc: fr ? S(fr.faixa) : 'Sem faixa', muda: (fr ? S(fr.faixa) : 'Sem faixa') !== nomeFx(r)});
   });
-  return {regras: [...regras.values()].sort((x, y) => Math.abs(y.dif) - Math.abs(x.dif)), ags, ok: Object.keys(D).length > 0};
+  const regrasCi = new Map(), agsCi = [];               // regras com "Ciente": fora da contagem, só para consulta
+  rows.filter(r => D[r.uf] && D[r.uf].ci.porAg.has(r.tate)).forEach(r => {
+    const lst = D[r.uf].ci.porAg.get(r.tate);
+    lst.forEach(x => { const k = r.uf + '|' + x.k, g = regrasCi.get(k) || {k, uf: r.uf, tipo: x.tipo, origem: x.origem, valor: x.valor, causa: x.causa, ck: x.ck, serv: 0, dif: 0, ags: new Set()};
+      g.serv += x.serv; g.dif += x.rc - x.pl; g.ags.add(r.tate); regrasCi.set(k, g); });
+    agsCi.push({r, lst, cp: lst[0], cpPct: 1, causas: new Set(['ciente']), chaves: new Set(lst.map(x => r.uf + '|' + x.k)), fxRc: nomeFx(r), muda: false, dCi: lst.reduce((s, x) => s + x.rc - x.pl, 0)});
+  });
+  return {regras: [...regras.values()].sort((x, y) => Math.abs(y.dif) - Math.abs(x.dif)), ags, ok: Object.keys(D).length > 0,
+    regrasCi: [...regrasCi.values()].sort((x, y) => Math.abs(y.dif) - Math.abs(x.dif)), agsCi};
 }
 function rkRecalc(rows, aps) {
   if (!podeVerPend()) return '<div class="hint">Visão disponível para Admin e Operador.</div>';
   const P = ui.pp, X = dadosRecalc(rows, aps); ui.rcUltimo = {X, P};
   if (!X.ok) return '<div class="msg-apuracao">Carregando a base…</div>';
+  const CI = P.rcCausa === 'ciente', REG = CI ? X.regrasCi : X.regras, AGS = CI ? X.agsCi : X.ags;
   const fxTag = (uf, c) => c === 'Sem faixa' ? '<span class="rc-fx0">sem faixa</span>' : `<span class="t10-fx" style="background:${corFx(uf, c)}">${esc(c.replace(/^Faixa/i, 'F'))}</span>`;
-  const top = X.regras.slice(0, 10), max = top.length ? Math.abs(top[0].dif) : 0, totAbs = X.regras.reduce((s, x) => s + Math.abs(x.dif), 0);
+  const top = REG.slice(0, 10), max = top.length ? Math.abs(top[0].dif) : 0, totAbs = REG.reduce((s, x) => s + Math.abs(x.dif), 0);
   const pTop = totAbs ? top.slice(0, 5).reduce((s, x) => s + Math.abs(x.dif), 0) / totAbs : 0;
-  const regra = P.rcRegra ? X.regras.find(x => x.k === P.rcRegra) : null; if (P.rcRegra && !regra) P.rcRegra = '';
-  let lst = X.ags.filter(a => (!P.rcCausa || (P.rcCausa === 'faixa' ? a.muda : a.causas.has(P.rcCausa))) && (!P.rcRegra || a.chaves.has(P.rcRegra)));
-  lst.sort((a, b) => Math.abs(b.r.recalc - b.r.pts) - Math.abs(a.r.recalc - a.r.pts));
+  const regra = P.rcRegra ? REG.find(x => x.k === P.rcRegra) : null; if (P.rcRegra && !regra) P.rcRegra = '';
+  const difA = a => CI ? a.dCi : a.r.recalc - a.r.pts;
+  let lst = AGS.filter(a => (!P.rcCausa || CI || (P.rcCausa === 'faixa' ? a.muda : a.causas.has(P.rcCausa))) && (!P.rcRegra || a.chaves.has(P.rcRegra)));
+  lst.sort((a, b) => Math.abs(difA(b)) - Math.abs(difA(a)));
   const pp = 50, pags = Math.max(1, Math.ceil(lst.length / pp)); if (P.rcPg >= pags) P.rcPg = pags - 1; if (!(P.rcPg >= 0)) P.rcPg = 0;
-  const maxA = lst.length ? Math.abs(lst[0].r.recalc - lst[0].r.pts) : 0;
+  const maxA = lst.length ? Math.abs(difA(lst[0])) : 0;
   const cnt = c => X.ags.filter(a => a.causas.has(c)).length, nMuda = X.ags.filter(a => a.muda).length;
   const chip = (v, l, n) => `<button class="chip ${P.rcCausa === v ? 'on' : ''}" data-act="rcCausa" data-v="${v}">${l}${n !== undefined ? ` (${n0(n)})` : ''}</button>`;
   const regraDoAg = a => regra ? a.lst.find(x => a.r.uf + '|' + x.k === regra.k) : null;
-  return `<div class="sec">Causas do recálculo · regras com maior diferença</div>
-    ${top.length ? `<p class="hint" style="margin:-2px 0 6px">${n0(X.ags.length)} agente(s) com divergência. As 5 maiores regras somam ${Math.round(pTop * 100)}% da diferença. Os pontos oficiais (planilha) não mudam: decidir as regras nos Critérios corrige o recálculo.</p>
+  return `<div class="sec">${CI ? 'Regras com "Ciente" · o recálculo aceita a planilha (não contam)' : 'Causas do recálculo · regras com maior diferença'}</div>
+    ${top.length ? `<p class="hint" style="margin:-2px 0 6px">${CI ? `${n0(REG.length)} regra(s) com "Ciente", em ${n0(AGS.length)} agente(s). Desfazer o ciente traz a divergência de volta.` : `${n0(X.ags.length)} agente(s) com divergência. As 5 maiores regras somam ${Math.round(pTop * 100)}% da diferença. Os pontos oficiais (planilha) não mudam: decidir as regras nos Critérios corrige o recálculo. Regras com "Ciente" não entram.`}</p>
     <div class="tbox"><table><thead><tr><th>UF</th><th>Regra (serviço · nota/retorno)</th><th>Causa</th><th class="num">Agentes</th><th class="num">Serviços</th><th class="num">Diferença (pts)</th><th class="num">% da diferença</th><th></th></tr></thead><tbody>
-    ${top.map(x => `<tr${P.rcRegra === x.k ? ' class="hit"' : ''}><td>${x.uf}</td><td class="wrap">${rotRegra(x)}</td><td>${CAUSA[x.causa].t}</td><td class="num">${n0(x.ags.size)}</td><td class="num">${n0(x.serv)}</td>
+    ${top.map(x => `<tr class="${P.rcRegra === x.k ? 'hit' : ''}${CI ? ' rc-ci' : ''}"><td>${x.uf}</td><td class="wrap">${rotRegra(x)}</td><td>${CAUSA[x.causa].t}${CI ? `<small class="sub">${quemCiente(x.ck)}</small>` : ''}</td><td class="num">${n0(x.ags.size)}</td><td class="num">${n0(x.serv)}</td>
       <td class="num">${n1(x.dif)}<div class="rc-bar" style="width:${max ? Math.max(2, Math.round(Math.abs(x.dif) / max * 100)) : 0}%"></div></td><td class="num">${totAbs ? pf1(Math.abs(x.dif) / totAbs * 100) : '0,0'}%</td>
-      <td><button class="lnk" data-act="rcRegra" data-k="${esc(x.k)}">${P.rcRegra === x.k ? 'Tirar filtro' : 'Ver agentes'}</button> · ${btnRegra(x)}</td></tr>`).join('')}
-    </tbody></table></div>` : '<div class="alerta al-ok">Nenhuma divergência no recálculo com esses filtros.</div>'}
+      <td><button class="lnk" data-act="rcRegra" data-k="${esc(x.k)}">${P.rcRegra === x.k ? 'Tirar filtro' : 'Ver agentes'}</button> · ${CI ? (podeCiente() ? `<button class="lnk" data-act="cienteDesfK" data-k="${esc(x.ck)}">Desfazer ciente</button>` : '') : btnRegra(x)}</td></tr>`).join('')}
+    </tbody></table></div>` : `<div class="alerta al-ok">${CI ? 'Nenhuma regra com "Ciente" com esses filtros.' : 'Nenhuma divergência no recálculo com esses filtros.'}</div>`}
     <div class="sec" style="margin-top:1rem">Agentes com divergência no recálculo</div>
-    <div class="row" style="margin-bottom:8px;align-items:center">${chip('', 'Todas as causas')}${RC_CAUSAS.filter(([c]) => cnt(c)).map(([c, l]) => chip(c, l, cnt(c))).join('')}${chip('faixa', 'Só quem muda de faixa', nMuda)}
+    <div class="row" style="margin-bottom:8px;align-items:center">${chip('', 'Todas as causas')}${RC_CAUSAS.filter(([c]) => cnt(c)).map(([c, l]) => chip(c, l, cnt(c))).join('')}${chip('faixa', 'Só quem muda de faixa', nMuda)}${X.regrasCi.length ? `<button class="chip ${CI ? 'on' : ''}" data-act="rcCausa" data-v="ciente">Com ciente (${n0(X.regrasCi.length)} ${X.regrasCi.length === 1 ? 'regra' : 'regras'})</button>` : ''}
       ${regra ? `<button class="fxfil" data-act="rcRegra" data-k="${esc(regra.k)}" title="Tirar o filtro de regra">Regra: ${esc(regra.tipo)} · ${esc(S(regra.valor).slice(0, 40))} ×</button>` : ''}
       <button class="btn btn-s btn-sm" data-act="rcExtrair" style="margin-left:auto">Extrair (.xlsx)</button></div>
     <div class="tbox"><table><thead><tr><th>Agente · seccional</th><th>UF</th><th class="num">Planilha</th><th class="num">Recálculo</th><th class="num">Diferença</th><th>Faixa (planilha → recálculo)</th><th>${regra ? 'Na regra filtrada' : 'Causa principal'}</th><th></th></tr></thead><tbody>
-    ${lst.slice(P.rcPg * pp, P.rcPg * pp + pp).map(a => { const r = a.r, d = r.recalc - r.pts, x = regraDoAg(a) || a.cp;
-      return `<tr${a.muda ? ' class="r-alert"' : ''}><td class="ag1" title="${esc(r.nome)} · ${esc(r.tate)}"><b>${esc(r.nome) || esc(r.tate)}</b><small class="sub">${esc(S(r.seccional).trim() || '—')} · ${esc(r.tate)}</small></td><td>${r.uf}</td>
-        <td class="num">${n1(r.pts)}</td><td class="num">${n1(r.recalc)}</td><td class="num">${n1(d)}<div class="rc-bar${d > 0 ? ' pos' : ''}" style="width:${maxA ? Math.max(2, Math.round(Math.abs(d) / maxA * 100)) : 0}%"></div></td>
+    ${lst.slice(P.rcPg * pp, P.rcPg * pp + pp).map(a => { const r = a.r, d = difA(a), x = regraDoAg(a) || a.cp;
+      return `<tr class="${a.muda ? 'r-alert' : ''}${CI ? ' rc-ci' : ''}"><td class="ag1" title="${esc(r.nome)} · ${esc(r.tate)}"><b>${esc(r.nome) || esc(r.tate)}</b><small class="sub">${esc(S(r.seccional).trim() || '—')} · ${esc(r.tate)}</small></td><td>${r.uf}</td>
+        <td class="num">${n1(r.pts)}</td><td class="num">${n1(r.recalc)}${CI ? `<small class="sub">sem o ciente: ${n1(r.recalc + d)}</small>` : ''}</td><td class="num">${n1(d)}${CI ? '<small class="sub">não conta</small>' : ''}<div class="rc-bar${d > 0 ? ' pos' : ''}" style="width:${maxA ? Math.max(2, Math.round(Math.abs(d) / maxA * 100)) : 0}%"></div></td>
         <td>${fxTag(r.uf, nomeFx(r))}${a.muda ? ` → ${fxTag(r.uf, a.fxRc)}` : ' <span class="hint">igual</span>'}</td>
-        <td class="wrap">${x ? `${rotRegra(x)}<small class="sub">${CAUSA[x.causa].t} · ${n1(x.rc - x.pl)} pts${!regra && a.lst.length > 1 ? ` · ${Math.round(a.cpPct * 100)}% da diferença do agente` : ''}</small>` : '<span class="hint">—</span>'}</td>
+        <td class="wrap">${x ? `${rotRegra(x)}<small class="sub">${CI ? quemCiente(x.ck) + ' · ' : ''}${CAUSA[x.causa].t} · ${n1(x.rc - x.pl)} pts${!regra && a.lst.length > 1 ? ` · ${Math.round(a.cpPct * 100)}% da diferença do agente` : ''}</small>` : '<span class="hint">—</span>'}</td>
         <td><button class="lnk" data-act="agDet" data-uf="${r.uf}" data-tate="${esc(r.tate)}">Onde está</button></td></tr>`; }).join('') || '<tr><td colspan="8" class="vazio">Nenhum agente com esses filtros.</td></tr>'}
     </tbody></table></div>
     <div class="pag"><span>${n0(lst.length)} agente(s) · página ${P.rcPg + 1} de ${pags} · ordenado pela maior diferença</span><span class="row"><button class="btn btn-s btn-sm" data-act="rcPg" data-p="${P.rcPg - 1}" ${P.rcPg ? '' : 'disabled'}>Anterior</button><button class="btn btn-s btn-sm" data-act="rcPg" data-p="${P.rcPg + 1}" ${P.rcPg + 1 < pags ? '' : 'disabled'}>Próxima</button></span></div>`;
 }
 function extrairRecalc() {
   const st = ui.rcUltimo; if (!st) return;
-  const {X, P} = st, regra = P.rcRegra;
-  const lst = X.ags.filter(a => (!P.rcCausa || (P.rcCausa === 'faixa' ? a.muda : a.causas.has(P.rcCausa))) && (!regra || a.chaves.has(regra))).sort((a, b) => Math.abs(b.r.recalc - b.r.pts) - Math.abs(a.r.recalc - a.r.pts));
+  const {X, P} = st, regra = P.rcRegra, CI = P.rcCausa === 'ciente', AGS = CI ? X.agsCi : X.ags;
+  const lst = AGS.filter(a => (!P.rcCausa || CI || (P.rcCausa === 'faixa' ? a.muda : a.causas.has(P.rcCausa))) && (!regra || a.chaves.has(regra))).sort((a, b) => Math.abs(b.r.recalc - b.r.pts) - Math.abs(a.r.recalc - a.r.pts));
   const txt = x => x ? `${x.tipo} · ${x.origem === 'Sem nota/retorno' ? 'sem nota/retorno' : x.origem + ' "' + x.valor + '"'}` : '';
   XLSX.write([
     {name: 'Agentes', bold: [0], widths: [5, 14, 36, 18, 12, 12, 12, 11, 13, 50, 26, 12], rows: [['UF', 'Matrícula TATE', 'Nome', 'Seccional', 'Pontos planilha', 'Pontos recálculo', 'Diferença', 'Faixa', 'Faixa recálculo', 'Causa principal', 'Tipo de causa', 'Pts da causa'],
       ...lst.map(a => [a.r.uf, a.r.tate, a.r.nome, S(a.r.seccional).trim(), Math.round(a.r.pts * 100) / 100, Math.round(a.r.recalc * 100) / 100, Math.round((a.r.recalc - a.r.pts) * 100) / 100, nomeFx(a.r), a.fxRc, txt(a.cp), a.cp ? CAUSA[a.cp.causa].t : '', a.cp ? Math.round((a.cp.rc - a.cp.pl) * 100) / 100 : ''])]},
     {name: 'Regras', bold: [0], widths: [5, 12, 12, 50, 26, 10, 10, 14], rows: [['UF', 'Serviço', 'Origem', 'Nota / retorno', 'Causa', 'Agentes', 'Serviços', 'Diferença (pts)'],
-      ...X.regras.map(x => [x.uf, x.tipo, x.origem, x.valor, CAUSA[x.causa].t, x.ags.size, x.serv, Math.round(x.dif * 100) / 100])]}],
+      ...X.regras.map(x => [x.uf, x.tipo, x.origem, x.valor, CAUSA[x.causa].t, x.ags.size, x.serv, Math.round(x.dif * 100) / 100])]},
+    {name: 'Regras com ciente', bold: [0], widths: [5, 12, 12, 50, 26, 10, 10, 14, 30], rows: [['UF', 'Serviço', 'Origem', 'Nota / retorno', 'Causa', 'Agentes', 'Serviços', 'Diferença sem o ciente (pts)', 'Ciente'],
+      ...X.regrasCi.map(x => { const c = (state.cientes || {})[x.ck] || {}; return [x.uf, x.tipo, x.origem, x.valor, CAUSA[x.causa].t, x.ags.size, x.serv, Math.round(x.dif * 100) / 100, [c.por, c.quando].filter(Boolean).join(' · ')]; })]}],
     `Recalculo_divergencias_${ui.pp.uf}_${ui.pp.mes}.xlsx`);
 }
 
@@ -2551,6 +2567,7 @@ const semMes = m => S(m).replace(/ · [a-zç]{3}\/\d{4}$/i, '');      // tira s�
 const chaveItem = x => x.pessoa && x.acao === 'cadastrar' ? `c|${x.uf}|${S(x.pessoa.tate || x.pessoa.cod)}` : `e|${x.origem}|${x.uf}|${semMes(x.msg)}`;
 const chavePesIss = (uf, i) => `p|${uf}|${i.r.id}|${i.msg}`;
 const ehCiente = k => !!(state.cientes && state.cientes[k]);
+const quemCiente = k => { const c = state.cientes && state.cientes[k]; return c ? `ciente · ${esc(c.por || '')} · ${esc(c.quando || '')}` : 'ciente'; };
 const GRUPOS = [
   {k: 'decidir',   t: 'Decidir notas e retornos fora da tabela', d: 'Em lote: Conta / Não conta. Entra nos Critérios e corrige o recálculo.', un: 'valores', b: 'Decidir'},
   {k: 'div',       t: 'Revisar divergência tabela × sistema', d: 'Ver agentes, abrir Critérios ou marcar ciente.', un: 'itens', b: 'Revisar'},
@@ -2757,26 +2774,30 @@ function divergencias(a) {                     // uma passada por estado+mês, g
   const R = a.R, c = M.col, d = M.dic;
   const sisS = d.valSis.map(v => NORM(v) === 'S'), ng = d.tipo.map(t => NORM(t) === 'NG'), bk = d.setor.map(bucketServ);
   const semPeso = new Set((R.semPeso || []).map(x => x.tipo + '|' + x.per + '|' + x.sec));
-  const porAg = new Map(), porRegra = new Map();
+  const porAg = new Map(), porRegra = new Map(), porAgCi = new Map(), porRegraCi = new Map();
   for (let i = 0; i < M.n; i++) {
     if (ng[c.tipo[i]] || bk[c.setor[i]] === 'N') continue;
     const s = sisS[c.valSis[i]], ps = c.ptsSis[i], pl = s ? (isNaN(ps) ? 0 : ps) : 0, rc = R.pts[i], dif = rc - pl;
+    const pA = R.ac && R.ac[i] ? porAgCi : porAg, pR = R.ac && R.ac[i] ? porRegraCi : porRegra;   // regra com "Ciente" fica à parte
     if (Math.abs(dif) < 0.005) continue;
     const v = R.val[i], tipo = d.tipo[c.tipo[i]], kind = c.kind[i];
     const causa = v === 2 ? 'fora' : v === 0 && s ? 'tn' : v === 1 && !s ? 'ts' : semPeso.has(tipo + '|' + d.per[c.per[i]] + '|' + d.sec[c.sec[i]]) ? 'sempeso' : 'peso';
     const origem = kind === 1 ? 'Nota' : kind === 2 ? 'Retorno' : 'Sem nota/retorno', valor = kind ? d.chave[c.chave[i]] : '(' + d.prod[c.prod[i]] + ')';
     const kr = tipo + '|' + origem + '|' + valor + '|' + causa, cnt = c.cnt[i], tate = d.ag[c.ag[i]];
-    let ga = porAg.get(tate); if (!ga) porAg.set(tate, ga = new Map());
-    const o = ga.get(kr) || {k: kr, tipo, origem, valor, causa, serv: 0, pl: 0, rc: 0}; o.serv += cnt; o.pl += pl; o.rc += rc; ga.set(kr, o);
-    const g = porRegra.get(kr) || {uf: M.uf, tipo, origem, valor, causa, serv: 0, dif: 0, ags: new Set()}; g.serv += cnt; g.dif += dif; g.ags.add(tate); porRegra.set(kr, g);
+    const ck = R.ac && R.ac[i] ? ckDiv(M.uf, tipo, origem, valor, R.val[i] ? 's' : 'n', s ? 's' : 'n', (R.val[i] === 1) === s) : '';
+    let ga = pA.get(tate); if (!ga) pA.set(tate, ga = new Map());
+    const o = ga.get(kr) || {k: kr, tipo, origem, valor, causa, ck, serv: 0, pl: 0, rc: 0}; o.serv += cnt; o.pl += pl; o.rc += rc; ga.set(kr, o);
+    const g = pR.get(kr) || {uf: M.uf, tipo, origem, valor, causa, ck, serv: 0, dif: 0, ags: new Set()}; g.serv += cnt; g.dif += dif; g.ags.add(tate); pR.set(kr, g);
   }
   const NGd = negAnalise(M.uf, M.mes);                       // Negociação do mês
   if (NGd) NGd.porTate.forEach((o, tate) => o.difs.forEach((x, k) => {
-    let ga = porAg.get(tate); if (!ga) porAg.set(tate, ga = new Map()); ga.set('NG|' + k, {...x, k: 'NG|' + k});
-    const kr = 'NG|' + k, g = porRegra.get(kr) || {uf: M.uf, tipo: 'NG', origem: 'Retorno', valor: x.valor, causa: x.causa, serv: 0, dif: 0, ags: new Set()}; g.serv += x.serv; g.dif += x.rc - x.pl; g.ags.add(tate); porRegra.set(kr, g);
+    const pA = x.ck ? porAgCi : porAg, pR = x.ck ? porRegraCi : porRegra;
+    let ga = pA.get(tate); if (!ga) pA.set(tate, ga = new Map()); ga.set('NG|' + k, {...x, k: 'NG|' + k});
+    const kr = 'NG|' + k, g = pR.get(kr) || {uf: M.uf, tipo: 'NG', origem: 'Retorno', valor: x.valor, causa: x.causa, ck: x.ck, serv: 0, dif: 0, ags: new Set()}; g.serv += x.serv; g.dif += x.rc - x.pl; g.ags.add(tate); pR.set(kr, g);porRegra.set(kr, g);
   }));
   const ord = arr => arr.sort((x, y) => Math.abs(y.rc - y.pl) - Math.abs(x.rc - x.pl));
-  const res = {porAg: new Map([...porAg].map(([t, m]) => [t, ord([...m.values()])])), regras: [...porRegra.values()].sort((x, y) => Math.abs(y.dif) - Math.abs(x.dif))};
+  const lista = (pA, pR) => ({porAg: new Map([...pA].map(([t, m]) => [t, ord([...m.values()])])), regras: [...pR.values()].sort((x, y) => Math.abs(y.dif) - Math.abs(x.dif))});
+  const res = {...lista(porAg, porRegra), ci: lista(porAgCi, porRegraCi)};
   divMemo.set(M.uf, {key, res}); return res;
 }
 const causaPrincipal = (a, tate) => { const l = divergencias(a).porAg.get(tate); return l && l.length ? l[0] : null; };
@@ -2784,12 +2805,14 @@ const rotRegra = x => `${esc(x.tipo)} · ${x.origem === 'Sem nota/retorno' ? 'se
 const btnRegra = x => podeCiente() ? `<button class="lnk" data-act="filaIr" data-g="${CAUSA[x.causa].g}">Ver regra na fila</button>` : '';   // gestor e visualizador não acessam a fila
 
 function vOndeDiferenca(a, tate) {
-  const l = divergencias(a).porAg.get(tate) || []; if (!l.length) return '';
+  const D = divergencias(a), l = D.porAg.get(tate) || [], lc = D.ci.porAg.get(tate) || []; if (!l.length && !lc.length) return '';
   const tot = l.reduce((s, x) => s + x.rc - x.pl, 0);
   return `<div class="sec" style="margin-top:12px">Onde está a diferença ${fx('Como ler', 'Serviço a serviço: pontos da planilha (oficiais) × pontos recalculados pelas Tabelas Base. A causa diz qual regra provoca a diferença. Nada aqui altera os pontos oficiais.')}</div>
     <div class="tbox"><table><thead><tr><th>Serviço · nota/retorno</th><th>Causa</th><th class="num">Serviços</th><th class="num">Planilha</th><th class="num">Recálculo</th><th class="num">Diferença</th><th></th></tr></thead><tbody>
     ${l.slice(0, 30).map(x => `<tr><td class="wrap">${rotRegra(x)}</td><td>${CAUSA[x.causa].t}</td><td class="num">${n0(x.serv)}</td><td class="num">${n1(x.pl)}</td><td class="num">${n1(x.rc)}</td><td class="num"><b>${n1(x.rc - x.pl)}</b></td><td>${btnRegra(x)}</td></tr>`).join('')}
-    <tr class="hit"><td colspan="5">Total da diferença${l.length > 30 ? ` (${l.length} regras; mostrando as 30 maiores)` : ''}</td><td class="num"><b>${n1(tot)}</b></td><td></td></tr></tbody></table></div>`;
+    <tr class="hit"><td colspan="5">Total da diferença${l.length > 30 ? ` (${l.length} regras; mostrando as 30 maiores)` : ''}</td><td class="num"><b>${n1(tot)}</b></td><td></td></tr>
+    ${lc.map(x => `<tr class="rc-ci"><td class="wrap">${rotRegra(x)}</td><td>${CAUSA[x.causa].t}<small class="sub">${quemCiente(x.ck)}</small></td><td class="num">${n0(x.serv)}</td><td class="num">${n1(x.pl)}</td><td class="num">${n1(x.pl)}</td><td class="num">0<small class="sub">era ${n1(x.rc - x.pl)}</small></td><td></td></tr>`).join('')}
+    </tbody></table></div>${lc.length ? '<p class="hint">Em cinza: regras com "Ciente". O recálculo aceita os pontos da planilha nelas e a diferença não conta.</p>' : ''}`;
 }
 function vResumoRegras(aps) {
   const regras = aps.flatMap(a => divergencias(a).regras); if (!regras.length) return '';
@@ -2972,7 +2995,8 @@ function negAnalise(uf, mes) {
     const o = porTate.get(tate) || {pts: 0, serv: 0, servN: 0, rc: 0, pend: 0, dias: new Float64Array(32), difs: new Map()}; porTate.set(tate, o);
     for (const [dia, ret, sv, q] of lst) {
       let v; if (a1 === undefined) v = 2; else if (a1 !== 'S') v = 0; else { const rr = R.B11.get(NORM(ret)); v = rr === undefined ? 2 : rr === 'S' ? 1 : 0; }
-      const pl = sv === 1 && peso !== null ? q * peso : 0, rc = v === 1 && peso !== null ? q * peso : 0;
+      const pl = sv === 1 && peso !== null ? q * peso : 0, ci = v !== 2 && sv !== 2 && v !== sv && ehCiente(`e|Negociação|${uf}|NG · Retorno "${ret || '(sem retorno)'}": tabela ${v ? 's' : 'n'} × sistema ${sv ? 's' : 'n'}`);
+      const rc0 = v === 1 && peso !== null ? q * peso : 0, rc = ci ? pl : rc0;      // com "Ciente" o recálculo aceita a planilha
       if (sv === 1) { o.pts += pl; o.serv += q; if (dia > 0 && dia < 32) o.dias[dia] += pl; }
       if (sv === 0) o.servN += q;
       if (sv === 2) sv2 += q;
@@ -2980,9 +3004,10 @@ function negAnalise(uf, mes) {
       const valor = ret || '(sem retorno)';
       if (v === 2) { o.pend += q; const g = pend.get(valor) || {valor: ret, serv: 0, ags: new Set()}; g.serv += q; g.ags.add(tate); pend.set(valor, g); }
       else if (sv !== 2 && v !== sv) { const k = valor + '|' + v; const g = div.get(k) || {valor, v, sv, serv: 0, ags: new Set()}; g.serv += q; g.ags.add(tate); div.set(k, g); }
-      if (Math.abs(rc - pl) > 0.005) {
+      if (Math.abs(rc0 - pl) > 0.005) {
+        const ckN = ci ? `e|Negociação|${uf}|NG · Retorno "${ret || '(sem retorno)'}": tabela ${v ? 's' : 'n'} × sistema ${sv ? 's' : 'n'}` : '';
         const causa = v === 2 ? 'fora' : v === 0 && sv === 1 ? 'tn' : v === 1 && sv !== 1 ? 'ts' : peso === null ? 'sempeso' : 'peso';
-        const kd = valor + '|' + causa, x = o.difs.get(kd) || {tipo: 'NG', origem: 'Retorno', valor, causa, serv: 0, pl: 0, rc: 0}; x.serv += q; x.pl += pl; x.rc += rc; o.difs.set(kd, x);
+        const kd = valor + '|' + causa, x = o.difs.get(kd) || {tipo: 'NG', origem: 'Retorno', valor, causa, serv: 0, pl: 0, rc: 0, ck: ckN}; x.serv += q; x.pl += pl; x.rc += rc0; o.difs.set(kd, x);
       }
     }
   }
