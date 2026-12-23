@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-LQeFSdzp1BIdK4BvDqZ5voprAqCh2SG//uDfpdXTfCI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-wL2eZ8dbLAuyDiYr/zBk0skXCEZINZWOv81CyPwc5Gg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>Campanha Operacional e Administrativa - CENEGED MA/PI</title>
@@ -486,6 +486,7 @@ function faixaDe(uf, pontos) {
 /* ---------- pendências (mini painéis) ---------- */
 const ESPACO_A_MAIS = v => /^\s|\s$|\s{2,}/.test(S(v));
 const SEM_ESP = v => S(v).replace(/\s+/g, ' ').trim();
+const SEC_IGUAL_REG_OK = ['METROPOLITANA', 'PARNAIBA'];   // seccionais que existem com o mesmo nome da regional
 function issuesPessoal(uf) {
   const rows = state.pessoal[uf].rows, out = [];
   const conta = (campo) => { const m = {}; rows.forEach(r => { const v = S(r[campo]).trim(); if (v && !TATE_PLACEHOLDER(v)) (m[v] = m[v] || []).push(r); }); return m; };
@@ -506,6 +507,8 @@ function issuesPessoal(uf) {
     if (S(r.status).trim() && !SEM_INFO(r.status) && !STATUS_LISTA.includes(S(r.status).trim())) add('aten', `Status com grafia diferente ("${S(r.status)}")`);
     const esp = PES_COLS.filter(([k]) => ESPACO_A_MAIS(r[k])).map(([, l]) => l);   // início, fim ou espaço duplo (23/12: segue o fluxo de edição)
     if (esp.length) add('alert', 'Espaço sobrando: ' + esp.join(', '));
+    const sec = SEM_ESP(NORM(r.seccional));                          // seccional com o nome da regional: só METROPOLITANA e PARNAÍBA existem assim (23/12)
+    if (sec && !SEM_INFO(r.seccional) && sec === SEM_ESP(NORM(r.regional)) && !SEC_IGUAL_REG_OK.includes(sec)) add('alert', `Seccional igual à regional ("${SEM_ESP(r.seccional)}")`);
     if (r.ausente) add('aten', 'Não veio na última carga');
     const dvg = camposEditados(r).filter(k => r.planilha && r.planilha[k] !== undefined && SEM_ESP(r.planilha[k]) !== SEM_ESP(r[k]));   // diferença só de espaço não avisa
     if (dvg.length) add('aten', 'Corrigido no painel, a planilha carregada traz outro valor: ' + dvg.map(k => `${NOME_CAMPO_PES[k]} (planilha: "${S(r.planilha[k])}")`).join(', '));
@@ -2447,6 +2450,7 @@ function camposComPendencia(uf, r) {
     else if (/^Matrícula TATE fora do padrão/.test(m)) marca('tate', i.nivel, `${rot}: TATE fora do padrão (só aviso)`);
     else if (/^Matrícula CNG fora do padrão/.test(m)) marca('cng', i.nivel, `${rot}: CNG fora do padrão (só aviso)`);
     else if (/^Status com grafia diferente/.test(m)) marca('status', i.nivel, `${rot}: grafia diferente da lista (só aviso)`);
+    else if (/^Seccional igual à regional/.test(m)) marca('seccional', i.nivel, `${rot}: seccional igual à regional (só METROPOLITANA e PARNAÍBA podem)`);
     else if (/^Espaço sobrando: /.test(m)) m.replace(/^Espaço sobrando: /, '').split(', ').forEach(l => marca(porRot[NORM(l)], i.nivel, `${rot}: espaço a mais (no início, no fim ou espaço duplo)`));
     else if (/^Corrigido no painel, a planilha/.test(m)) PES_COLS.forEach(([k, l]) => { if (m.includes(l + ' (planilha:')) marca(k, i.nivel, `${rot}: planilha traz outro valor (só aviso)`); });
   });
@@ -2550,7 +2554,7 @@ const ehCiente = k => !!(state.cientes && state.cientes[k]);
 const GRUPOS = [
   {k: 'decidir',   t: 'Decidir notas e retornos fora da tabela', d: 'Em lote: Conta / Não conta. Entra nos Critérios e corrige o recálculo.', un: 'valores', b: 'Decidir'},
   {k: 'div',       t: 'Revisar divergência tabela × sistema', d: 'Ver agentes, abrir Critérios ou marcar ciente.', un: 'itens', b: 'Revisar'},
-  {k: 'completar', t: 'Completar cadastro na d_Pessoal', d: 'Sem TATE, matrícula repetida, dado ausente ou espaço a mais. Abre a edição do agente.', un: 'agentes', b: 'Completar'},
+  {k: 'completar', t: 'Completar cadastro na d_Pessoal', d: 'Sem TATE, matrícula repetida, dado ausente, espaço a mais ou seccional igual à regional. Abre a edição do agente.', un: 'agentes', b: 'Completar'},
   {k: 'cadastrar', t: 'Cadastrar agentes com serviço', d: 'Estão na base de serviço e fora da d_Pessoal.', un: 'agentes', b: 'Cadastrar'},
   {k: 'tabelas',   t: 'Conferir tabelas e planilhas do mês', d: 'Critérios, pesos, Faixas, Bônus e as planilhas de Negociação, Bônus do mês e Descontos.', un: 'itens', b: 'Conferir'},
   {k: 'aviso',     t: 'Só aviso: formato e grafia', d: 'Matrícula fora do padrão e grafia. Sem ação no painel.', un: 'avisos', b: 'Ver'}
@@ -3347,10 +3351,31 @@ function sbLeitor() {
 }
 
 /* ---------- usuário logado, senha, saída ---------- */
-function marcarAtividade() { localStorage.setItem('campanha_ultima_atividade', String(Date.now())); }
+let ultGravada = 0;
+function marcarAtividade(forcar) {             // grava no máximo a cada 10 s (rolagem e mouse disparam muito); vale para todas as abas
+  const t = Date.now(); if (forcar !== true && t - ultGravada < 10000) return;
+  ultGravada = t; localStorage.setItem('campanha_ultima_atividade', String(t)); avisoInat(false);
+}
+function avisoInat(seg) {                      // aviso 1 min antes da saída automática
+  let el = document.getElementById('avisoInat');
+  if (seg === false) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div'); el.id = 'avisoInat'; el.setAttribute('role', 'alertdialog');
+    el.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:9999;background:#fff;border:1px solid #d3d1c7;border-left:4px solid #BA7517;border-radius:10px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-family:Arial,sans-serif;font-size:13px;color:#2C2C2A;max-width:320px';
+    el.innerHTML = '<b style="display:block;margin-bottom:4px">Você vai sair por falta de uso</b><span id="avisoInatSeg"></span><div style="margin-top:10px"><button id="avisoInatBtn" style="background:#1D9E75;color:#fff;border:none;border-radius:6px;padding:7px 14px;font-weight:700;cursor:pointer">Continuar conectado</button></div>';
+    document.body.appendChild(el);
+    document.getElementById('avisoInatBtn').addEventListener('click', () => marcarAtividade(true));
+  }
+  document.getElementById('avisoInatSeg').textContent = `Saída automática em ${seg} s.`;
+}
+function vigiarInatividade() {
+  const resto = INAT - (Date.now() - (Number(localStorage.getItem('campanha_ultima_atividade')) || 0));
+  if (resto <= 0) { avisoInat(false); sair(true); return; }
+  if (resto <= 60000) avisoInat(Math.ceil(resto / 1000)); else avisoInat(false);
+}
 async function sair(inativo) {
   try { if (EU && presOk) await sb.from('presenca').delete().eq('usuario', EU.id); } catch (e) {}   // some da lista de online na hora
-  try { await sb.auth.signOut(); } catch (e) {}
+  try { await sb.auth.signOut({scope: 'local'}); } catch (e) {}   // encerra só este aparelho (os outros continuam conectados)
   localStorage.removeItem('campanha_ultima_atividade');
   location.replace('index.html' + (inativo ? '#inativo' : ''));
 }
@@ -3463,9 +3488,9 @@ async function iniciarNuvem() {
   if (!session) { location.replace('index.html'); return; }
   const ult = Number(localStorage.getItem('campanha_ultima_atividade')) || 0;
   if (ult && Date.now() - ult > INAT) { await sair(true); return; }
-  marcarAtividade();
-  ['click', 'keydown'].forEach(ev => document.addEventListener(ev, marcarAtividade, {passive: true}));
-  setInterval(() => { if (Date.now() - (Number(localStorage.getItem('campanha_ultima_atividade')) || 0) > INAT) sair(true); }, 30000);
+  marcarAtividade(true);
+  ['click', 'keydown', 'scroll', 'wheel', 'mousemove', 'pointerdown', 'touchstart'].forEach(ev => document.addEventListener(ev, marcarAtividade, {passive: true, capture: true}));   // rolagem, mouse e toque contam como uso
+  setInterval(vigiarInatividade, 1000);
   sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.replace('index.html'); });
   const logo = document.querySelector('.sb-logo img'), semLogo = () => { logo.remove(); document.querySelector('.logo-txt').style.display = 'block'; };
   if (logo) { if (logo.complete && !logo.naturalWidth) semLogo(); else logo.addEventListener('error', semLogo); }
