@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-mATCB886x71Glx+HLVywMhFXpObIcEioBVRWXJhY1wY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-3KEOM6ZPChUyu0rqd2+aDYG/LNpz8xryZK/SRmiL7lA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>Campanha Operacional e Administrativa - CENEGED MA/PI</title>
@@ -3326,21 +3326,58 @@ const CHAVES = ['criterios', 'faixas', 'bonus', 'pessoal_MA', 'pessoal_PI', 'ser
 const NOME_CHAVE = {criterios: 'Critérios e Pesos', faixas: 'Faixas e Fator', bonus: 'Bônus Cenira', pessoal_MA: 'd_Pessoal MA', pessoal_PI: 'd_Pessoal PI', servIndex: 'índice das bases de serviço', dias: 'dias trabalhados', hist: 'histórico de cargas', limpezas: 'registro de limpezas', cientes: 'itens marcados como ciente', neg: 'Negociação do mês', bdados: 'Bônus do mês', desc: 'Descontos do mês', bonusMan: 'bônus definido manualmente'};
 const CHAVES_RESULTADO = ['criterios', 'faixas', 'bonus', 'pessoal_MA', 'pessoal_PI', 'dias', 'neg', 'bdados', 'desc', 'bonusMan'];
 const lerChave = k => k === 'pessoal_MA' ? state.pessoal.MA : k === 'pessoal_PI' ? state.pessoal.PI : state[k];
+const poeChave = (k, v) => { if (k === 'pessoal_MA') state.pessoal.MA = v || {rows: []}; else if (k === 'pessoal_PI') state.pessoal.PI = v || {rows: []}; else state[k] = v; };
 const nuvem = {ver: {}, str: {}, quando: {}};
 const BUCKET = 'bases-servico';
 const INAT = (Number(CFG.inatividadeMin) || 30) * 60000;
+const MD_ARQ = ['neg', 'bdados', 'desc'];                 // bases do mês: arquivo comprimido no armazenamento; no estado fica só a referência (24/12)
+const J = v => JSON.stringify(v === undefined ? null : v);
+
+/* ---------- cópia local no navegador (só o que mudou desce de novo); apagada ao sair (24/12) ---------- */
+const CACHE_DB = 'campanha_cache_' + String(CFG.supabaseUrl || '').replace(/^https?:\/\//, '').split('.')[0];
+let cacheP = null;
+function cacheAbrir() {
+  if (!window.indexedDB) return Promise.resolve(null);
+  if (!cacheP) cacheP = new Promise(res => { try { const q = indexedDB.open(CACHE_DB, 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch (e) { res(null); } });
+  return cacheP;
+}
+async function cacheGet(k) { const db = await cacheAbrir(); if (!db) return null; return new Promise(res => { try { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } }); }
+async function cacheSet(k, v) { const db = await cacheAbrir(); if (!db) return; return new Promise(res => { try { const t = db.transaction('kv', 'readwrite'); v === null ? t.objectStore('kv').delete(k) : t.objectStore('kv').put(v, k); t.oncomplete = t.onerror = () => res(); } catch (e) { res(); } }); }
+async function cacheApagar() { try { const db = await cacheAbrir(); if (db) db.close(); } catch (e) {} cacheP = null; await new Promise(res => { try { const q = indexedDB.deleteDatabase(CACHE_DB); q.onsuccess = q.onerror = q.onblocked = () => res(); setTimeout(res, 1500); } catch (e) { res(); } }); }
+async function cacheDono() { const d = await cacheGet('dono'); if (d && d !== EU.id) { await cacheApagar(); } await cacheSet('dono', EU.id); }
 
 /* ---------- armazenamento: mesma interface do banco local ---------- */
 const servPath = k => { const [pre, uf, mes] = k.split('|'); return pre === 'servprev' ? `${uf}/${mes}.anterior.json.gz` : `${uf}/${mes}.json.gz`; };
 const gz = txt => new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
 const gunz = blob => new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
 const naoAchou = e => e && (/not.?found|não encontrado/i.test(e.message || '') || [400, 404].includes(Number(e.statusCode || e.status)));
+const metaArq = new Map(), metaPasta = {};
+async function etiquetaDe(path, novo) {                 // identifica a versão do arquivo (para não baixar de novo o que já está no navegador)
+  const pasta = path.split('/')[0];
+  if (novo || !metaPasta[pasta]) {
+    const {data, error} = await sb.storage.from(BUCKET).list(pasta, {limit: 1000});
+    if (error || !data) return null;
+    [...metaArq.keys()].filter(k => k.startsWith(pasta + '/')).forEach(k => metaArq.delete(k));
+    data.forEach(f => metaArq.set(pasta + '/' + f.name, (f.metadata && (f.metadata.eTag || f.metadata.size + '|' + f.updated_at)) || f.updated_at || f.id || '?'));
+    metaPasta[pasta] = Date.now();
+  }
+  return metaArq.has(path) ? metaArq.get(path) : (novo ? null : etiquetaDe(path, true));
+}
+async function baixarArq(path, fixo) {                  // fixo = nome muda a cada gravação (bases do mês): a cópia local vale sempre
+  const tag = fixo ? 'fixo' : await etiquetaDe(path);
+  if (!fixo && tag === null) return null;
+  const c = await cacheGet('arq|' + path);
+  if (c && c.tag === tag) return c.blob;
+  const {data, error} = await sb.storage.from(BUCKET).download(path);
+  if (error) { if (naoAchou(error)) return null; throw error; }
+  cacheSet('arq|' + path, {tag, blob: data});
+  return data;
+}
 const DB = {
   async get(k) {
     if (/^serv(prev)?\|/.test(k)) {
-      const {data, error} = await sb.storage.from(BUCKET).download(servPath(k));
-      if (error) { if (naoAchou(error)) return null; throw error; }
-      return desServ(JSON.parse(await gunz(data)));
+      const blob = await baixarArq(servPath(k));
+      return blob ? desServ(JSON.parse(await gunz(blob))) : null;
     }
     if (k.startsWith('ver|')) {
       const {data, error} = await sb.from('versoes').select('dados').eq('id', k.slice(4)).maybeSingle();
@@ -3351,8 +3388,8 @@ const DB = {
   async set(k, v) {
     if (v === null || v === undefined) return DB.del(k);
     if (/^serv(prev)?\|/.test(k)) {
-      const {error} = await sb.storage.from(BUCKET).upload(servPath(k), await gz(JSON.stringify(serServ(v))), {upsert: true, contentType: 'application/octet-stream'});
-      if (error) throw error; return;
+      const p = servPath(k), {error} = await sb.storage.from(BUCKET).upload(p, await gz(JSON.stringify(serServ(v))), {upsert: true, contentType: 'application/octet-stream'});
+      if (error) throw error; cacheSet('arq|' + p, null); delete metaPasta[p.split('/')[0]]; return;
     }
     if (k.startsWith('ver|')) {
       const {error} = await sb.from('versoes').upsert({id: k.slice(4), tab: '', dados: v, criado_por: EU.id});
@@ -3360,44 +3397,178 @@ const DB = {
     }
   },
   async del(k) {
-    if (/^serv(prev)?\|/.test(k)) { await sb.storage.from(BUCKET).remove([servPath(k)]); return; }
+    if (/^serv(prev)?\|/.test(k)) { const p = servPath(k); await sb.storage.from(BUCKET).remove([p]); cacheSet('arq|' + p, null); delete metaPasta[p.split('/')[0]]; return; }
     if (k.startsWith('ver|')) await sb.from('versoes').delete().eq('id', k.slice(4));
   }
 };
 
+/* ---------- junção de alterações feitas ao mesmo tempo (item por item; só o mesmo item vira conflito) ---------- */
+const ehObj = v => v && typeof v === 'object' && !Array.isArray(v);
+const idDe = x => ehObj(x) ? (x.id !== undefined ? 'i' + x.id : x.uf && x.mes && !x.rows ? 'm' + x.uf + '|' + x.mes : undefined) : undefined;
+const rotItem = x => ehObj(x) ? S(x.nome || x.tate || (x.uf && x.mes ? x.uf + ' ' + x.mes : '') || x.id) : '';
+function mesclar3(b, l, r, ctx, cf, prof = 0) {
+  const jb = J(b), jl = J(l), jr = J(r);
+  if (jl === jb) return r;                              // só a outra pessoa mudou
+  if (jr === jb || jl === jr) return l;                 // só eu mudei / mudamos igual
+  if (Array.isArray(l) && Array.isArray(r) && (b === undefined || Array.isArray(b)) && [...l, ...r, ...(b || [])].every(x => idDe(x) !== undefined)) return mesclarLista(b || [], l, r, ctx, cf, prof);
+  if (ehObj(l) && ehObj(r) && (b === undefined || b === null || ehObj(b)) && prof < 5) {
+    const out = {}, bb = b || {};
+    [...new Set([...Object.keys(r), ...Object.keys(l)])].forEach(k => { const v = mesclar3(bb[k], l[k], r[k], ctx, cf, prof + 1); if (v !== undefined) out[k] = v; });
+    return out;
+  }
+  cf.push(ctx); return r;                               // os dois mudaram o mesmo ponto: vale o que já estava gravado
+}
+function mesclarLista(b, l, r, ctx, cf, prof) {
+  const mb = new Map(b.map(x => [idDe(x), x])), ml = new Map(l.map(x => [idDe(x), x])), mr = new Map(r.map(x => [idDe(x), x]));
+  const out = [];
+  r.forEach(x => {
+    const id = idDe(x), xb = mb.get(id), xl = ml.get(id);
+    if (xl === undefined) { if (xb !== undefined && J(x) === J(xb)) return; if (xb !== undefined) cf.push(ctx + ' › ' + rotItem(x)); out.push(x); return; }   // apaguei: some, a não ser que o outro tenha mudado
+    out.push(mesclar3(xb, xl, x, ctx + ' › ' + rotItem(x), cf, prof + 1));
+  });
+  l.forEach(x => { const id = idDe(x); if (mr.has(id)) return; if (!mb.has(id)) { out.push(x); return; } if (J(x) !== J(mb.get(id))) cf.push(ctx + ' › ' + rotItem(x)); });   // novo meu entra; o que o outro apagou fica apagado
+  return out;
+}
+
+/* ---------- leitura e gravação do estado (com versão por parte) ---------- */
+async function valorDe(k, valor) {                       // bases do mês: baixa o arquivo indicado na referência
+  if (MD_ARQ.includes(k) && ehObj(valor) && valor.arq) { const blob = await baixarArq(valor.arq, true); return blob ? JSON.parse(await gunz(blob)) : {}; }
+  return valor;
+}
+async function lerRemoto(ks) {
+  const {data, error} = await sb.from('estado_app').select('chave,valor,versao,atualizado_em,atualizado_por').in('chave', ks);
+  if (error) throw error;
+  return Promise.all((data || []).map(async r => ({...r, bruto: r.valor, valor: await valorDe(r.chave, r.valor)})));
+}
+function aplicarRemoto(r) {
+  poeChave(r.chave, r.valor); nuvem.ver[r.chave] = r.versao; nuvem.str[r.chave] = J(r.valor); nuvem.quando[r.chave] = r.atualizado_em;
+  cacheSet('est|' + r.chave, {versao: r.versao, valor: r.bruto, quando: r.atualizado_em});
+}
+async function gravarChave(k, valor, v) {               // grava uma parte; devolve false se outra pessoa gravou antes (versão mudou)
+  let bruto = valor, novoArq = null;
+  if (MD_ARQ.includes(k)) {
+    novoArq = `md/${k}.${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.json.gz`;
+    const blob = await gz(JSON.stringify(valor || {})), up = await sb.storage.from(BUCKET).upload(novoArq, blob, {contentType: 'application/octet-stream'});
+    if (up.error) return {erro: up.error};
+    cacheSet('arq|' + novoArq, {tag: 'fixo', blob}); bruto = {arq: novoArq, kb: Math.round(blob.size / 1024)};
+  }
+  const res = v
+    ? await sb.from('estado_app').update({valor: bruto, versao: v + 1, atualizado_em: new Date().toISOString(), atualizado_por: EU.id}).eq('chave', k).eq('versao', v).select('versao,atualizado_em')
+    : await sb.from('estado_app').insert({chave: k, valor: bruto, versao: 1, atualizado_por: EU.id}).select('versao,atualizado_em');
+  const ok = !res.error && res.data && res.data.length;
+  if (MD_ARQ.includes(k)) {
+    const velho = ok ? (await cacheGet('est|' + k) || {}).valor : null;
+    if (!ok) sb.storage.from(BUCKET).remove([novoArq]);                      // não valeu: tira o arquivo novo
+    else if (ehObj(velho) && velho.arq && velho.arq !== novoArq) sb.storage.from(BUCKET).remove([velho.arq]);   // valeu: tira o anterior
+  }
+  if (!ok) return {erro: res.error, conflito: !res.error};
+  nuvem.ver[k] = res.data[0].versao; nuvem.str[k] = J(valor); nuvem.quando[k] = res.data[0].atualizado_em;
+  cacheSet('est|' + k, {versao: res.data[0].versao, valor: bruto, quando: res.data[0].atualizado_em});
+  return {ok: true};
+}
+let gravando = false;
+async function gravarNuvem() {
+  const mud = CHAVES.filter(k => { const v = lerChave(k) ?? null; return !(v === null && !nuvem.ver[k]) && J(v) !== nuvem.str[k]; });
+  if (!mud.length) return;
+  gravando = true;
+  const conflitos = [], falhas = [];
+  try {
+    for (const k of mud) {
+      for (let tent = 0; tent < 4; tent++) {
+        const local = lerChave(k) ?? null, r = await gravarChave(k, local, nuvem.ver[k]);
+        if (r.ok) break;
+        if (!r.conflito || tent === 3) { console.error(k, r.erro); falhas.push(k); break; }
+        const [rem] = await lerRemoto([k]);                                    // outra pessoa gravou antes: junta item por item
+        if (!rem) { falhas.push(k); break; }
+        const base = nuvem.str[k] ? JSON.parse(nuvem.str[k]) : undefined, cf = [];
+        const junto = mesclar3(base, local, rem.valor, NOME_CHAVE[k], cf);
+        conflitos.push(...cf.map(c => ({c, por: rem.atualizado_por})));
+        aplicarRemoto(rem); poeChave(k, junto); verCalc++;
+        if (J(junto) === J(rem.valor)) break;                                 // nada meu para gravar além do que já está lá
+      }
+    }
+  } finally { gravando = false; }
+  if (conflitos.length || falhas.length) render();
+  if (falhas.length) modal(`<h3>Não foi possível salvar</h3><p class="hint">A conexão caiu ou o Supabase recusou a gravação de: ${falhas.map(k => esc(NOME_CHAVE[k])).join(', ')}. Recarregue o painel e refaça a última alteração dessa parte.</p><div class="btn-row"><button class="btn btn-p" data-act="recarregar">Recarregar</button></div>`);
+  else if (conflitos.length) {
+    const nomes = await nomesDe(conflitos.map(x => x.por));
+    modal(`<h3>Alteração feita ao mesmo tempo</h3><p class="hint">Outra pessoa alterou o mesmo ponto antes de você. Para não apagar o trabalho dela, ficou gravada a versão dela nestes itens. Confira e refaça, se precisar:</p>
+      <div class="tbox"><table><thead><tr><th>Onde</th><th>Alterado por</th></tr></thead><tbody>${[...new Map(conflitos.map(x => [x.c, x])).values()].slice(0, 20).map(x => `<tr><td class="wrap">${esc(x.c)}</td><td>${esc(nomes[x.por] || 'outro usuário')}</td></tr>`).join('')}</tbody></table></div>
+      <p class="hint">O restante das suas alterações foi gravado normalmente.</p><div class="btn-row"><button class="btn btn-p" data-act="fechar">Entendi</button></div>`);
+  } else toast('Salvo');
+}
+async function carregarNuvem() {
+  await cacheDono();
+  const {data: vers, error} = await sb.from('estado_app').select('chave,versao,atualizado_em');
+  if (error) throw error;
+  const st = novoEstado(); st.hist = null;
+  const lst = (vers || []).filter(r => CHAVES.includes(r.chave));
+  const cache = Object.fromEntries(await Promise.all(lst.map(async r => [r.chave, await cacheGet('est|' + r.chave)])));
+  const faltam = lst.filter(r => !(cache[r.chave] && cache[r.chave].versao === r.versao)).map(r => r.chave);
+  const novos = faltam.length ? (await sb.from('estado_app').select('chave,valor,versao,atualizado_em').in('chave', faltam)).data || [] : [];
+  const migrar = [];
+  await Promise.all(lst.map(async r => {
+    const n = novos.find(x => x.chave === r.chave), bruto = n ? n.valor : cache[r.chave].valor;
+    const valor = await valorDe(r.chave, bruto), k = r.chave;
+    if (n) cacheSet('est|' + k, {versao: r.versao, valor: bruto, quando: r.atualizado_em});
+    if (k === 'pessoal_MA') st.pessoal.MA = valor; else if (k === 'pessoal_PI') st.pessoal.PI = valor; else st[k] = valor;
+    nuvem.ver[k] = r.versao; nuvem.str[k] = J(valor); nuvem.quando[k] = r.atualizado_em;
+    if (MD_ARQ.includes(k) && !(ehObj(bruto) && bruto.arq) && valor && Object.keys(valor).length) { migrar.push(k); nuvem.str[k] = J('__migrar__'); }   // ainda dentro do estado: vai para arquivo na 1ª gravação
+  }));
+  nuvem.migrar = migrar;
+  console.info(`Painel: ${lst.length - faltam.length} parte(s) da cópia local, ${faltam.length} baixada(s).`);
+  return st;
+}
+
+/* ---------- atualização automática: confere as versões a cada 15 s e ao voltar para a aba ---------- */
+let nomesCache = {};
+async function nomesDe(ids) {
+  const faltam = [...new Set(ids.filter(i => i && !(i in nomesCache)))];
+  if (faltam.length) { const {data, error} = await sb.rpc('nomes_usuarios', {p_ids: faltam}); if (!error) (data || []).forEach(x => { nomesCache[x.id] = x.nome; }); faltam.forEach(i => { if (!(i in nomesCache)) nomesCache[i] = (usuarios || []).find(u => u.id === i)?.nome || ''; }); }
+  return nomesCache;
+}
+let vigiando = false;
+async function vigiarNuvem() {
+  if (vigiando || document.hidden || !EU || !state) return;
+  vigiando = true;
+  try {
+    if (!podeEditar()) {                                                     // Gestor/Visualizador: nova publicação?
+      const {data} = await sb.from('resultados_resumo').select('uf,mes,publicado_em');
+      const mud = (data || []).filter(x => { const o = resumos.find(y => y.uf === x.uf && y.mes === x.mes); return !o || o.publicado_em !== x.publicado_em; });
+      const sumiu = resumos.some(o => !(data || []).some(x => x.uf === o.uf && x.mes === o.mes));
+      if (!mud.length && !sumiu) return;
+      await carregarResumos(); mud.forEach(x => pubCache.delete(x.uf + '|' + x.mes));
+      const ui0 = {...ui.pp}; state = estadoLeitor(); Object.assign(ui.pp, ui0);
+      verCalc++; if (!$('#ov').classList.contains('on')) renderFoco(); toast('Novos resultados publicados'); return;
+    }
+    if (gravando || salvarPendente) return;
+    const {data, error} = await sb.from('estado_app').select('chave,versao,atualizado_em,atualizado_por');
+    if (error || !data) return;
+    const mud = data.filter(r => CHAVES.includes(r.chave) && r.versao > (nuvem.ver[r.chave] || 0));
+    if (!mud.length) return;
+    if ($('#ov').classList.contains('on')) return;                          // alguém editando aqui: espera fechar
+    if (mud.some(r => J(lerChave(r.chave) ?? null) !== nuvem.str[r.chave])) return;   // alteração minha ainda não gravada
+    const idxAnt = J(state.servIndex || []), rems = await lerRemoto(mud.map(r => r.chave));
+    rems.forEach(aplicarRemoto);
+    if (rems.some(r => r.chave === 'servIndex')) {                            // base de serviço recarregada por outra pessoa: abre de novo
+      const ant = new Map(JSON.parse(idxAnt).map(x => [x.uf + '|' + x.mes, J(x)]));
+      (state.servIndex || []).forEach(x => { if (ant.get(x.uf + '|' + x.mes) !== J(x)) { servCache.delete(servKey(x.uf, x.mes)); delete metaPasta[x.uf]; } });
+      ant.forEach((v, k) => { if (!(state.servIndex || []).some(x => x.uf + '|' + x.mes === k)) servCache.delete('serv|' + k); });
+    }
+    verCalc++; renderFoco();
+    const nomes = await nomesDe(rems.map(r => r.atualizado_por)), quem = [...new Set(rems.map(r => nomes[r.atualizado_por]).filter(Boolean))];
+    toast(`Dados atualizados${quem.length ? ' por ' + quem.join(', ') : ''}: ${rems.map(r => NOME_CHAVE[r.chave]).join(', ')}`);
+  } catch (e) { console.warn('atualização automática', e); }
+  finally { vigiando = false; }
+}
+
 /* ---------- gravação das Tabelas Base com controle de edição simultânea ---------- */
-let salvarT, salvando = Promise.resolve();
+let salvarT, salvando = Promise.resolve(), salvarPendente = false;
 function salvar() {
   verCalc++;
   if (!podeEditar()) return;
-  clearTimeout(salvarT);
-  salvarT = setTimeout(() => { salvando = salvando.then(gravarNuvem).catch(e => { console.error(e); toast('Não foi possível salvar: ' + e.message, true); }); }, 400);
-}
-async function gravarNuvem() {
-  const mud = CHAVES.filter(k => { const v = lerChave(k) ?? null; return !(v === null && !nuvem.ver[k]) && JSON.stringify(v) !== nuvem.str[k]; });
-  if (!mud.length) return;
-  let falhou = null;
-  for (const k of mud) {
-    const valor = lerChave(k) ?? null, s = JSON.stringify(valor), v = nuvem.ver[k];
-    const res = v
-      ? await sb.from('estado_app').update({valor, versao: v + 1, atualizado_em: new Date().toISOString(), atualizado_por: EU.id}).eq('chave', k).eq('versao', v).select('versao,atualizado_em')
-      : await sb.from('estado_app').insert({chave: k, valor, versao: 1, atualizado_por: EU.id}).select('versao,atualizado_em');
-    if (res.error || !res.data || !res.data.length) { console.error(k, res.error); falhou = k; continue; }
-    nuvem.ver[k] = res.data[0].versao; nuvem.str[k] = s; nuvem.quando[k] = res.data[0].atualizado_em;
-  }
-  if (falhou) modal(`<h3>Não foi possível salvar</h3><p class="hint">Outra pessoa alterou "${NOME_CHAVE[falhou]}" ao mesmo tempo, ou a conexão caiu. Para não apagar o trabalho de ninguém, recarregue o painel e refaça a última alteração dessa parte.</p><div class="btn-row"><button class="btn btn-p" data-act="recarregar">Recarregar</button></div>`);
-  else toast('Salvo');
-}
-async function carregarNuvem() {
-  const {data, error} = await sb.from('estado_app').select('chave,valor,versao,atualizado_em');
-  if (error) throw error;
-  const st = novoEstado(); st.hist = null;
-  (data || []).forEach(r => {
-    const k = r.chave; if (!CHAVES.includes(k)) return;
-    if (k === 'pessoal_MA') st.pessoal.MA = r.valor; else if (k === 'pessoal_PI') st.pessoal.PI = r.valor; else st[k] = r.valor;
-    nuvem.ver[k] = r.versao; nuvem.str[k] = JSON.stringify(r.valor); nuvem.quando[k] = r.atualizado_em;
-  });
-  return st;
+  clearTimeout(salvarT); salvarPendente = true;
+  salvarT = setTimeout(() => { salvando = salvando.then(gravarNuvem).catch(e => { console.error(e); toast('Não foi possível salvar: ' + e.message, true); }).finally(() => { salvarPendente = false; }); }, 400);
 }
 
 /* ---------- auditoria ---------- */
@@ -3439,6 +3610,8 @@ async function despublicar(uf, mes) {
 async function lerPublicado(uf, mes) {
   const rz = resumos.find(x => x.uf === uf && x.mes === mes);
   if (!rz) { pubCache.set(uf + '|' + mes, null); return; }
+  const ck = 'pub|' + uf + '|' + mes, c = await cacheGet(ck);
+  if (c && c.publicado === rz.publicado_em && c.dono === EU.id) { pubCache.set(uf + '|' + mes, c.v); return; }   // mesma publicação: usa a cópia local
   const rows = [];
   for (let de = 0; ; de += 1000) {
     const {data, error} = await sb.from('resultados').select('tate,dados').eq('uf', uf).eq('mes', mes).order('tate').range(de, de + 999);
@@ -3447,7 +3620,8 @@ async function lerPublicado(uf, mes) {
     if (data.length < 1000) break;
   }
   const d = rz.dados;
-  pubCache.set(uf + '|' + mes, {M: {uf, mes, arquivo: d.arquivo}, rows, dias: d.dias, diasCalc: d.diasCalc, ultimo: d.ultimo, R: {pend: d.pend || []}, neg: !!d.neg, publicado: rz.publicado_em});
+  const v = {M: {uf, mes, arquivo: d.arquivo}, rows, dias: d.dias, diasCalc: d.diasCalc, ultimo: d.ultimo, R: {pend: d.pend || []}, neg: !!d.neg, publicado: rz.publicado_em};
+  pubCache.set(uf + '|' + mes, v); cacheSet(ck, {publicado: rz.publicado_em, dono: EU.id, v});
 }
 function obterAps(ufs, mes) {               // Admin/Operador: calcula da base · Gestor/Visualizador: lê o publicado
   if (podeEditar()) {
@@ -3494,6 +3668,7 @@ let ultGravada = 0;
 function marcarAtividade(forcar) {             // grava no máximo a cada 10 s (rolagem e mouse disparam muito); vale para todas as abas
   const t = Date.now(); if (forcar !== true && t - ultGravada < 10000) return;
   ultGravada = t; localStorage.setItem('campanha_ultima_atividade', String(t)); avisoInat(false);
+  if (travaModal && !travaItem && typeof $ === 'function' && $('#ov').classList.contains('on')) travar(travaModal);   // voltou a mexer: trava de novo
 }
 function avisoInat(seg) {                      // aviso 1 min antes da saída automática
   let el = document.getElementById('avisoInat');
@@ -3515,6 +3690,7 @@ function vigiarInatividade() {
 async function sair(inativo) {
   try { if (EU && presOk) await sb.from('presenca').delete().eq('usuario', EU.id); } catch (e) {}   // some da lista de online na hora
   try { await sb.auth.signOut({scope: 'local'}); } catch (e) {}   // encerra só este aparelho (os outros continuam conectados)
+  await cacheApagar();                                             // nomes e matrículas não ficam guardados no navegador
   localStorage.removeItem('campanha_ultima_atividade');
   location.replace('index.html' + (inativo ? '#inativo' : ''));
 }
@@ -3529,11 +3705,41 @@ function montarUsuario() {
   if (ehAdmin() && !$('#onlineCnt')) $('#hdrInfo').insertAdjacentHTML('afterbegin', '<button id="onlineCnt" class="online-cnt" data-view="usuarios" title="Quem está online" style="display:none"></button>');
 }
 
+/* ---------- trava: o mesmo ponto não é editado por duas pessoas ao mesmo tempo (script 04) ---------- */
+let travaOk = true, travaItem = null, travaModal = null;
+async function travaGravar(item) {
+  if (!travaOk || !presOk || !EU) return;
+  const {error} = await sb.from('presenca').update({editando: item, editando_desde: item ? new Date().toISOString() : null}).eq('usuario', EU.id);
+  if (error) { travaOk = false; console.info('Trava de edição: desligada até rodar o script 04_trava_edicao.sql no Supabase.'); }
+}
+function travar(item) { travaItem = item; travaGravar(item); }
+function soltar() { if (travaItem) { travaItem = null; travaGravar(null); } travaModal = null; }
+async function verificarTrava(item, oque) {
+  travaModal = item;
+  if (!travaOk || !presOk) return;
+  const {data, error} = await sb.rpc('quem_edita', {p_item: item});
+  if (travaModal !== item || !$('#ov').classList.contains('on')) return;   // já fechou
+  if (error) { travaOk = false; return; }
+  if (data && data.length) {
+    const q = data[0], hora = q.desde ? new Date(q.desde).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}) : '';
+    $('#modal').insertAdjacentHTML('afterbegin', `<div class="alerta al-warn" style="margin-bottom:10px">🔒 <b>${esc(q.nome || 'Outra pessoa')}</b> está editando ${oque}${hora ? ' desde ' + hora : ''}. Aberto só para leitura, para não sobrepor a correção. Tente de novo quando ela terminar.</div>`);
+    document.querySelectorAll('#modal input, #modal select, #modal textarea').forEach(x => { x.disabled = true; });
+    document.querySelectorAll('#modal button').forEach(x => { if (x.dataset.act !== 'fechar') x.disabled = true; });
+    travaModal = null; return;
+  }
+  travar(item);
+}
+const _formEditarPessoa = formEditarPessoa;
+formEditarPessoa = function (uf, id) { _formEditarPessoa(uf, id); if ($('#ov').classList.contains('on')) verificarTrava(`pes:${uf}:${id}`, 'este agente'); };
+const _fechar = fechar;
+fechar = function () { _fechar(); soltar(); };
+
 /* ---------- presença: quem está online (sinal a cada 1 min; lista só para o Admin) ---------- */
 let presOk = true, online = null;
 async function presencaEnviar(inicio) {
   if (!presOk || !EU) return;
   const ult = Number(localStorage.getItem('campanha_ultima_atividade')) || Date.now();
+  if (travaItem && Date.now() - ult > 120000) { const it = travaItem; soltar(); travaModal = it; }   // 2 min sem mexer: solta a trava
   const row = {usuario: EU.id, aba: String(ui.view || '').slice(0, 20), parado_seg: Math.max(0, Math.round((Date.now() - ult) / 1000))};
   try {
     if (inicio) await sb.from('presenca').delete().eq('usuario', EU.id);    // nova sessão: "online desde" recomeça
@@ -3646,12 +3852,15 @@ async function iniciarNuvem() {
       state = await carregarNuvem();
       state.dias = state.dias || {}; state.servIndex = state.servIndex || [];
       await semearHist();
-    } else state = estadoLeitor();
+    } else { await cacheDono(); state = estadoLeitor(); }
   } catch (e) { console.error(e); toast('Não foi possível carregar os dados: ' + e.message, true); if (!state) state = podeEditar() ? novoEstado() : estadoLeitor(); }
   finally { loading(false); }
   if (!podeEditar()) ui.view = 'painel';
   if (EU.papel === 'gestor' && EU.uf) ui.pp.uf = EU.uf;
   montarUsuario(); render(); iniciarPresenca();
+  setInterval(vigiarNuvem, 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) vigiarNuvem(); });
+  if (podeEditar() && nuvem.migrar && nuvem.migrar.length) { console.info('Levando para arquivo comprimido:', nuvem.migrar.join(', ')); salvando = salvando.then(gravarNuvem).catch(e => console.warn('migração', e)); }
 }
 
 /* =====================================================================
