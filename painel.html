@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-KuKNPLq9CDWdeOUqnRqJ12eNfWQBlJJJThpQV/v8Vvg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-mATCB886x71Glx+HLVywMhFXpObIcEioBVRWXJhY1wY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>Campanha Operacional e Administrativa - CENEGED MA/PI</title>
@@ -488,12 +488,66 @@ function faixaDe(uf, pontos) {
 const ESPACO_A_MAIS = v => /^\s|\s$|\s{2,}/.test(S(v));
 const SEM_ESP = v => S(v).replace(/\s+/g, ' ').trim();
 const SEC_IGUAL_REG_OK = ['METROPOLITANA', 'PARNAIBA'];   // seccionais que existem com o mesmo nome da regional
+/* ---------- várias matrículas / códigos da mesma pessoa (24/12) ----------
+   r.extras = [{tate, cod, cng, obs}] na linha da d_Pessoal (só no painel; prevalece sobre a planilha).
+   Tudo que vier nas bases com qualquer uma delas soma para a pessoa (linha principal).
+   Se a matrícula adicional for a TATE/código de outra linha da d_Pessoal, essa linha fica "unida" à principal. */
+let paMemo = {v: -1};
+function pesAlias() {
+  if (paMemo.v === verCalc) return paMemo;
+  const tate = new Map(), cod = new Map(), unida = new Map(), conflitos = [], tatesDe = new Map(), codsDe = new Map();
+  const poe = (m, k, r, tipo, uf, v) => { const o = m.get(k); if (o && o !== r) { conflitos.push({uf, tipo, v, rs: [o, r]}); return false; } m.set(k, r); return true; };
+  ['MA', 'PI'].forEach(uf => {
+    const rows = state.pessoal[uf].rows;
+    const porT = new Map(), porC = new Map();
+    rows.forEach(r => { const t = S(r.tate).trim(), c = codN(r.cod); if (t && !TATE_PLACEHOLDER(t) && !porT.has(t)) porT.set(t, r); if (c && !porC.has(c)) porC.set(c, r); });
+    const junta = (r, outro, tipo, v) => {
+      if (!outro || outro === r) return;
+      if ((outro.extras || []).some(x => S(x.tate).trim() || codN(x.cod))) { conflitos.push({uf, tipo, v, rs: [outro, r]}); return; }   // as duas linhas têm adicionais
+      const o = unida.get(outro); if (o && o !== r) { conflitos.push({uf, tipo, v, rs: [o, r]}); return; }
+      unida.set(outro, r);
+    };
+    rows.forEach(r => (r.extras || []).forEach(x => {
+      const t = S(x.tate).trim(), c = codN(x.cod);
+      if (t && t !== S(r.tate).trim() && poe(tate, uf + '|' + t, r, 'Matrícula TATE', uf, t)) junta(r, porT.get(t), 'Matrícula TATE', t);
+      if (c && c !== codN(r.cod) && poe(cod, uf + '|' + c, r, 'Código do agente', uf, x.cod)) junta(r, porC.get(c), 'Código do agente', x.cod);
+    }));
+    unida.forEach((r, outro) => {                                    // a linha unida leva a TATE e o código dela para a principal
+      if (S(outro.tate).trim() && !TATE_PLACEHOLDER(outro.tate)) tate.set(uf + '|' + S(outro.tate).trim(), r);
+      if (codN(outro.cod)) cod.set(uf + '|' + codN(outro.cod), r);
+    });
+  });
+  tate.forEach((r, k) => { const t = k.split('|')[1]; if (!tatesDe.has(r)) tatesDe.set(r, [S(r.tate).trim()]); if (!tatesDe.get(r).includes(t)) tatesDe.get(r).push(t); });
+  cod.forEach((r, k) => { const c = k.split('|')[1]; if (!codsDe.has(r)) codsDe.set(r, [codN(r.cod)].filter(Boolean)); if (!codsDe.get(r).includes(c)) codsDe.get(r).push(c); });
+  paMemo = {v: verCalc, tate, cod, unida, conflitos, tatesDe, codsDe}; return paMemo;
+}
+const principalDe = (uf, tate) => { const r = pesAlias().tate.get(uf + '|' + S(tate).trim()); return r ? S(r.tate).trim() : null; };
+const tatesPessoa = p => p ? (pesAlias().tatesDe.get(p) || [S(p.tate).trim()]) : [];
+const codsPessoa = p => p ? (pesAlias().codsDe.get(p) || [codN(p.cod)].filter(Boolean)) : [];
+const nMatriculas = p => p ? 1 + (p.extras || []).filter(x => S(x.tate).trim() || codN(x.cod)).length : 1;
+const txtExtras = r => (r.extras || []).filter(x => S(x.tate).trim() || codN(x.cod) || S(x.cng).trim()).map(x => [S(x.tate).trim() && 'TATE ' + S(x.tate).trim(), S(x.cod).trim() && 'cód. ' + S(x.cod).trim(), S(x.cng).trim() && 'CNG ' + S(x.cng).trim()].filter(Boolean).join(' · ') + (S(x.obs).trim() ? ` (${S(x.obs).trim()})` : '')).join(' | ');
+let basesMemo = {k: ''};
+function basesConhecidas(uf) {                    // TATEs das bases de serviço abertas e códigos das bases do mês (para conferir matrículas adicionais)
+  const ks = [...servCache.keys()].filter(k => servCache.get(k) && servCache.get(k).uf === uf), k = uf + '|' + ks.join(',') + '|' + verCalc;
+  if (basesMemo.k === k) return basesMemo;
+  const tates = new Set(), cods = new Set();
+  ks.forEach(x => servCache.get(x).dic.ag.forEach(t => tates.add(S(t).trim())));
+  (state.servIndex || []).map(x => x.mes).filter((m, i, a) => a.indexOf(m) === i).forEach(m => {
+    const N = mdDe('neg', m); if (N) Object.keys(N.ag || {}).forEach(c => cods.add(codN(c)));
+    const B = mdDe('bdados', m); if (B) ['cnl', 'refat', 'rec'].forEach(p => Object.keys(B[p] || {}).forEach(c => cods.add(codN(c))));
+  });
+  basesMemo = {k, tates, cods, temServ: ks.length > 0}; return basesMemo;
+}
 function issuesPessoal(uf) {
-  const rows = state.pessoal[uf].rows, out = [];
-  const conta = (campo) => { const m = {}; rows.forEach(r => { const v = S(r[campo]).trim(); if (v && !TATE_PLACEHOLDER(v)) (m[v] = m[v] || []).push(r); }); return m; };
+  const rows = state.pessoal[uf].rows, out = [], AL = pesAlias();
+  const conta = (campo) => { const m = {}; rows.forEach(r => { if (AL.unida.has(r)) return; const v = S(r[campo]).trim(); if (v && !TATE_PLACEHOLDER(v)) (m[v] = m[v] || []).push(r); }); return m; };
   const dT = conta('tate'), dC = conta('cng');
+  AL.conflitos.filter(c => c.uf === uf).forEach(c => c.rs.forEach(r => out.push({nivel: 'crit', msg: `${c.tipo} ${S(c.v).trim()} cadastrada em 2 pessoas diferentes`, r})));
+  const BC = basesConhecidas(uf);
   rows.forEach(r => {
     const add = (nivel, msg) => out.push({nivel, msg, r});
+    if (AL.unida.has(r)) return;                                     // linha unida a outra pessoa: os dados valem pela principal
+    if (BC.temServ) (r.extras || []).forEach(x => { const t = S(x.tate).trim(), c = codN(x.cod); if ((t || c) && !(t && BC.tates.has(t)) && !(c && BC.cods.has(c))) add('alert', `Matrícula adicional ${t || S(x.cod).trim()} não está em nenhuma base carregada (conferir)`); });
     const t = S(r.tate);
     if (t.trim() && !TATE_PLACEHOLDER(t) && dT[t.trim()].length > 1) add('crit', 'Matrícula TATE repetida');
     if (S(r.cng).trim() && !SEM_INFO(r.cng) && dC[S(r.cng).trim()].length > 1) add('crit', 'Matrícula CNG repetida');
@@ -642,7 +696,7 @@ function vPessoal(uf) {
     <select data-act-change="pesF" data-uf="${uf}" data-f="nivel"><option value="">Pendência: todas</option><option value="crit" ${f.nivel === 'crit' ? 'selected' : ''}>Crítico</option><option value="alert" ${f.nivel === 'alert' ? 'selected' : ''}>Alerta</option><option value="aten" ${f.nivel === 'aten' ? 'selected' : ''}>Atenção</option></select>
   </div>
   <div class="tbox"><table><thead><tr><th>Mat. TATE</th><th>Mat. CNG</th><th>Cód.</th><th>Nome</th><th>Função</th><th>Regional</th><th>Seccional</th><th>Status</th><th>Desde</th><th class="col-acao"></th></tr></thead><tbody>
-  ${page.map(r => `<tr class="${cls(r)}"><td>${esc(r.tate) || '<span class="pill p-alert">vazio</span>'}</td><td>${esc(r.cng)}</td><td>${esc(r.cod)}</td><td>${esc(r.nome)}${camposEditados(r).length ? ` <span title="Corrigido no painel: ${esc(camposEditados(r).map(k => NOME_CAMPO_PES[k]).join(', '))}">✏️</span>` : ''}</td><td>${esc(r.funcao)}</td><td>${esc(r.regional)}</td><td>${esc(r.seccional)}</td><td>${stSel(r)}</td><td>${desde(r)}</td><td class="col-acao"><button class="fc-m" data-act="pesMenu" data-uf="${uf}" data-id="${r.id}" aria-label="Ações de ${esc(r.nome)}">⋯</button></td></tr>`).join('') || `<tr><td colspan="10" class="vazio">${P.rows.length ? 'Nenhuma pessoa encontrada.' : 'Carregue a planilha da d_Pessoal ' + uf + ' para começar.'}</td></tr>`}
+  ${page.map(r => `<tr class="${cls(r)}"><td>${esc(r.tate) || '<span class="pill p-alert">vazio</span>'}${nMatriculas(r) > 1 ? ` <span class="pill p-ok" title="${esc(txtExtras(r))}">+${nMatriculas(r) - 1}</span>` : ''}${pesAlias().unida.has(r) ? ` <span class="pill p-aten" title="Os pontos desta matrícula somam para ${esc(pesAlias().unida.get(r).nome)}">unida a ${esc(pesAlias().unida.get(r).tate)}</span>` : ''}</td><td>${esc(r.cng)}</td><td>${esc(r.cod)}</td><td>${esc(r.nome)}${camposEditados(r).length ? ` <span title="Corrigido no painel: ${esc(camposEditados(r).map(k => NOME_CAMPO_PES[k]).join(', '))}">✏️</span>` : ''}</td><td>${esc(r.funcao)}</td><td>${esc(r.regional)}</td><td>${esc(r.seccional)}</td><td>${stSel(r)}</td><td>${desde(r)}</td><td class="col-acao"><button class="fc-m" data-act="pesMenu" data-uf="${uf}" data-id="${r.id}" aria-label="Ações de ${esc(r.nome)}">⋯</button></td></tr>`).join('') || `<tr><td colspan="10" class="vazio">${P.rows.length ? 'Nenhuma pessoa encontrada.' : 'Carregue a planilha da d_Pessoal ' + uf + ' para começar.'}</td></tr>`}
   <tr class="add" data-act="addPes" data-uf="${uf}"><td colspan="10">+ Cadastrar agente</td></tr>
   </tbody></table></div>
   ${pesMenuHtml(uf)}<div class="pag"><span>${n0(rows.length)} de ${n0(P.rows.length)} pessoas</span><span class="row"><button class="btn btn-s btn-sm" data-act="pg" data-uf="${uf}" data-d="-1" ${f.pg ? '' : 'disabled'}>‹ Anterior</button> Página ${f.pg + 1} de ${pags} <button class="btn btn-s btn-sm" data-act="pg" data-uf="${uf}" data-d="1" ${f.pg < pags - 1 ? '' : 'disabled'}>Próxima ›</button></span></div>`;
@@ -883,7 +937,7 @@ function confirmar() {
 const dataArq = () => new Date().toISOString().slice(0, 10);
 function extrairPes(uf) {
   const P = state.pessoal[uf];
-  const rows = [[...PES_COLS.map(c => c[1]), 'Corrigido no painel'], ...P.rows.map(r => [...PES_COLS.map(([k]) => r[k]), camposEditados(r).map(k => NOME_CAMPO_PES[k]).join(', ')])];
+  const AL = pesAlias(), rows = [[...PES_COLS.map(c => c[1]), 'Corrigido no painel', 'Matrículas adicionais', 'Unida a'], ...P.rows.map(r => [...PES_COLS.map(([k]) => r[k]), camposEditados(r).map(k => NOME_CAMPO_PES[k]).join(', '), txtExtras(r), AL.unida.has(r) ? `TATE ${S(AL.unida.get(r).tate)}` : ''])];
   const corr = [['Matrícula TATE', 'Nome Completo', 'Campo', 'Valor anterior', 'Valor novo', 'Quem', 'Quando'], ...P.rows.flatMap(r => (r.alt || []).map(a => [r.tate, r.nome, NOME_CAMPO_PES[a.campo] || a.campo, a.de, a.para, a.por || '', a.data]))];
   const hist = [['Matrícula TATE', 'Nome Completo', 'Data', 'Status anterior', 'Novo status', 'Origem'], ...P.rows.flatMap(r => (r.hist || []).map(h => [r.tate, r.nome, h.data, h.de, h.para, h.origem]))];
   XLSX.write([{name: 'Plan1', rows, bold: [0], widths: [12, 14, 14, 40, 18, 34, 34, 12, 26, 14, 6, 30]}, {name: 'Histórico de status', rows: hist, bold: [0], widths: [14, 40, 20, 20, 20, 10]}, {name: 'Correções feitas no painel', rows: corr, bold: [0], widths: [14, 40, 18, 30, 30, 24, 20]}], `d_pessoal_${uf}_${dataArq()}.xlsx`);
@@ -1044,6 +1098,7 @@ function calcularServico(M) {
     const st = d.setor[c.setor[i]]; A.setores[st] = (A.setores[st] || 0) + p;
   }
   const pesUF = new Map(state.pessoal[M.uf].rows.filter(r => S(r.tate).trim()).map(r => [S(r.tate).trim(), r]));
+  pesAlias().tate.forEach((r, k) => { const [u, t] = k.split('|'); if (u === M.uf) pesUF.set(t, r); });   // matrícula adicional → pessoa principal
   const fora = []; d.ag.forEach((tt, ai) => { const t = S(tt).trim(), A = ag.get(ai) || {pontos: 0, servicos: 0}; if (!pesUF.has(t)) fora.push({tate: tt, ...(M.ag[tt] || {}), pontos: A.pontos, servicos: A.servicos}); });
   return {val, pts, ac, pend: [...pend.values()].sort((a, b) => b.servicos - a.servicos), div: [...div.values()].sort((a, b) => b.servicos - a.servicos),
     semPeso: [...semPeso.values()], fora, ag, pesUF, tot: {tServ, tVal, tPend, tPts, tPtsSis, servConc, servComp, sisFora, sisForaServ}};
@@ -1261,7 +1316,7 @@ function apurar(M) {
   const dias = state.dias && isNum(state.dias[dk]) ? toNum(state.dias[dk]) : diasCalc;
   const rows = [];
   const NG = negAnalise(M.uf, M.mes), vistosNG = new Set();
-  const linha = (A, tate, RA) => {
+  const linha = (A, tate, RA, partes) => {
     const p = R.pesUF.get(S(tate).trim()) || null, base = M.ag[tate] || {};
     const NGa = NG && NG.porTate.get(S(tate).trim());              // Negociação do mês: soma nos pontos oficiais
     if (NGa) { vistosNG.add(S(tate).trim()); A.pts += NGa.pts; A.serv += NGa.serv; A.b.N[0] += NGa.pts; A.b.N[1] += NGa.serv; for (let k = 0; k < 32; k++) A.dias[k] += NGa.dias[k]; }
@@ -1281,9 +1336,22 @@ function apurar(M) {
       setorCad: p ? S(p.setor) : '', grupo: p ? SETOR_GRUPO(p.setor) : 'Outros', status: p ? S(p.status) : '', p, fora: !p, leit: !!(p && ehLeiturista(p.funcao)),
       pts: A.pts, serv: A.serv, b: A.b, porDia: A.dias, recalc, pend: (RA ? RA.pend : 0) + (NGa ? NGa.pend : 0), div: Math.abs(recalc - A.pts) > 0.005, leitTot: A.leit || 0, bd: bdD,
       faixa, prox, falta: prox ? toNum(prox.qtd) - A.pts : 0, prod, dPct, dR, saldo, bon, bR, total: saldo + bR, tp,
-      ptsProj, fxProj: fp, totalProj: prodProj * (1 - (dPct || 0)) * (1 + bon.pct)});
+      ptsProj, fxProj: fp, totalProj: prodProj * (1 - (dPct || 0)) * (1 + bon.pct),
+      mats: nMatriculas(p), outras: p ? [...tatesPessoa(p), ...codsPessoa(p), ...(p.extras || []).map(x => S(x.cng).trim())].filter(Boolean) : [], partes: partes && (partes.length > 1 || (p && nMatriculas(p) > 1)) ? partes : null});
   };
-  ag.forEach((A, ai) => linha(A, d.ag[ai], R.ag.get(ai)));
+  const grp = new Map();                                            // várias matrículas da mesma pessoa = 1 linha (24/12)
+  ag.forEach((A, ai) => {
+    const t0 = S(d.ag[ai]).trim(), pr = principalDe(M.uf, t0), k = pr || d.ag[ai], RA = R.ag.get(ai);
+    const parte = {tate: t0, pts: A.pts, serv: A.serv}, g = grp.get(k);
+    if (!g) { grp.set(k, {A, RA: RA ? {pontos: RA.pontos, pend: RA.pend} : null, partes: [parte]}); return; }
+    const B = g.A; B.pts += A.pts; B.serv += A.serv; B.leit += A.leit;
+    Object.keys(B.b).forEach(x => { B.b[x][0] += A.b[x][0]; B.b[x][1] += A.b[x][1]; });
+    for (let j = 0; j < 32; j++) B.dias[j] += A.dias[j];
+    for (let j = 0; j < B.tp.length; j++) B.tp[j] += A.tp[j];
+    if (RA) { g.RA = g.RA || {pontos: 0, pend: 0}; g.RA.pontos += RA.pontos; g.RA.pend += RA.pend; }
+    g.partes.push(parte);
+  });
+  grp.forEach((g, t) => linha(g.A, t, g.RA, g.partes));
   if (NG) NG.porTate.forEach((o, t) => { if (!vistosNG.has(t)) linha({pts: 0, serv: 0, leit: 0, b: Object.fromEntries(BUCKETS.map(([k]) => [k, [0, 0]])), dias: new Float64Array(32)}, t, null); });   // só Negociação
   return {M, R, rows, diasCalc, dias, ultimo: ultimoDia(M), neg: !!NG};
 }
@@ -1305,7 +1373,7 @@ function contexto() {
   const carregados = ufs.filter(u => idx.some(x => x.uf === u && x.mes === P.mes));
   return {P, ufs, meses, carregados};
 }
-const buscaOk = (r, q) => !q || [r.nome, r.cng, r.tate, r.cod].some(v => NORM(v).includes(q));   // nome, matrícula CNG, matrícula TATE, código
+const buscaOk = (r, q) => !q || [r.nome, r.cng, r.tate, r.cod, ...(r.outras || [])].some(v => NORM(v).includes(q));   // nome, matrícula CNG, matrícula TATE, código
 function filtrar(rows) {
   const P = ui.pp, q = NORM(P.q);
   return rows.filter(r => (!P.reg || r.uf + '|' + r.regional === P.reg) && (!P.fn || r.funcao === P.fn) && (!P.setor || r.grupo === P.setor) && buscaOk(r, q));
@@ -1453,6 +1521,7 @@ function tabEstado(rows, ant) {                    // tabela por estado, com var
     ${ufs.length ? '' : '<tr><td colspan="6" class="vazio">Nenhum agente com esses filtros.</td></tr>'}</tbody></table></div>
     <p class="hint" style="margin:-2px 0 6px">${legAnt(ant, ufs)} Passe o mouse no valor total para ver produtividade, desconto e bônus.</p>`;
 }
+const tagMats = r => r.mats > 1 ? ` <span class="pill p-ok" title="Pontos somados de ${r.mats} matrículas/códigos">${r.mats} matrículas</span>` : '';
 const T10 = {todos: 'Todos', leit: 'Leitura', cob: 'Cobrança'};
 const GRP_CURTO = {'Leitura': 'Leitura', 'Cobrança e Negociação': 'Cobrança', 'Outros': 'Outros'};
 const grpOk = (r, g) => g === 'todos' || (g === 'leit' ? r.grupo === 'Leitura' : r.grupo === 'Cobrança e Negociação');
@@ -1466,7 +1535,7 @@ function vTop10(rows) {                            // top 10 dividido em MA e PI
     return `<div class="t10"><div class="t10-hd"><b>${uf} · Top 10</b><span class="t10-tg">${Object.entries(T10).map(([k, l]) => `<button class="${g === k ? 'on' : ''}" data-act="ppT10" data-uf="${uf}" data-v="${k}">${l}</button>`).join('')}</span></div>
       <table><thead><tr><th></th><th>Agente · seccional</th><th>Faixa</th><th class="num">Pontos</th><th class="num">Valor</th></tr></thead><tbody>
       ${lst.map((r, i) => `<tr data-act="agDet" data-uf="${r.uf}" data-tate="${esc(r.tate)}"><td class="t10-p${i < 3 ? ' o' : ''}">${i + 1}</td>
-        <td class="t10-n" title="${esc(r.nome)} · ${esc(r.tate)} · ${esc(r.funcao)}">${esc(nomeCurto(r.nome) || r.tate)}<small>${esc(S(r.seccional).trim() || '—')} · ${esc(GRP_CURTO[r.grupo] || r.grupo)}</small></td>
+        <td class="t10-n" title="${esc(r.nome)} · ${esc(r.tate)} · ${esc(r.funcao)}">${esc(nomeCurto(r.nome) || r.tate)}${tagMats(r)}<small>${esc(S(r.seccional).trim() || '—')} · ${esc(GRP_CURTO[r.grupo] || r.grupo)}</small></td>
         <td>${r.faixa ? `<span class="t10-fx" style="background:${corFx(r.uf, nomeFx(r))}">${esc(nomeFx(r).replace(/^Faixa/i, 'F'))}</span>` : '<span class="hint">—</span>'}</td>
         <td class="num">${n0(Math.round(r.pts))}</td><td class="num">${brl(r.total)}<div class="t10-b" style="width:${max > 0 ? Math.max(2, Math.round(r.total / max * 100)) : 0}%"></div></td></tr>`).join('') || '<tr><td colspan="5" class="vazio">Nenhum agente com esses filtros.</td></tr>'}
       </tbody></table><div class="hint">${n0(all.length)} agentes${g !== 'todos' ? ` · ${n0(sel.length)} de ${T10[g]}` : ''}</div></div>`;
@@ -1477,7 +1546,7 @@ function tabAgentes(lst, ini) {                    // 1 linha por agente
   return `<div class="tbox"><table><thead><tr><th>#</th><th>Agente</th><th>UF</th><th class="num">Pontos</th><th>Faixa</th><th>Próxima faixa</th><th class="num">Produtividade</th><th class="num">Desconto</th><th class="num">Bônus</th><th class="num">Valor total</th><th class="num">Projeção</th><th>Status</th><th></th></tr></thead><tbody>
   ${lst.map((r, i) => { const base = r.faixa ? toNum(r.faixa.qtd) : 0, alvo = r.prox ? toNum(r.prox.qtd) : 0, pr = r.prox ? Math.max(0, Math.min(1, (r.pts - base) / Math.max(1, alvo - base))) : 1;
     return `<tr class="${r.div || r.fora ? 'r-alert' : ''}" data-act="agDet" data-uf="${r.uf}" data-tate="${esc(r.tate)}" style="cursor:pointer">
-    <td>${ini + i + 1}</td><td class="ag1" title="${esc(r.nome)} · ${esc(r.tate)} · ${esc(r.funcao)} · ${esc(r.regional)}"><b>${esc(r.nome) || '—'}</b> <span class="hint">· ${esc(r.tate)}</span></td><td>${r.uf}</td>
+    <td>${ini + i + 1}</td><td class="ag1" title="${esc(r.nome)} · ${esc(r.tate)} · ${esc(r.funcao)} · ${esc(r.regional)}"><b>${esc(r.nome) || '—'}</b> <span class="hint">· ${esc(r.tate)}</span>${tagMats(r)}</td><td>${r.uf}</td>
     <td class="num">${n1(r.pts)}</td><td>${r.faixa ? esc(r.faixa.faixa) : '<span class="hint">—</span>'}</td>
     <td>${r.prox ? `<div class="prog1"><div class="prog"><div style="width:${Math.round(pr * 100)}%"></div></div><span class="hint">${esc(r.prox.faixa)} · faltam ${n1(r.falta)}</span></div>` : '<span class="pill p-ok">faixa máxima</span>'}</td>
     <td class="num">${brl(r.prod)}</td><td class="num">${r.dPct === null ? '<span class="hint">aguardando</span>' : brl(r.dR)}</td><td class="num">${r.leit ? (r.bon.pend ? '<span class="hint">aguardando</span>' : brl(r.bR)) : '<span class="hint">—</span>'}</td>
@@ -1618,6 +1687,10 @@ function agDet(uf, tate) {
     ${r.div ? `<div class="alerta al-warn">⚠ ALERTA: pontos da planilha (${n1(r.pts)}) diferentes do recálculo pelas Tabelas Base (${n1(r.recalc)}). Diferença: ${n1(r.recalc - r.pts)}.${r.pend ? ` ${n0(r.pend)} serviço(s) aguardam decisão do operador.` : ''}</div>` : ''}
     ${r.fora ? '<div class="alerta al-warn">⚠ ALERTA: agente não está na d_Pessoal. Função e regional desconhecidas; sem Bônus Cenira.</div>' : ''}
     ${r.div ? vOndeDiferenca(a, r.tate) : ''}
+    ${r.partes ? `<div class="sec" style="margin-top:12px">De onde vêm os pontos (${r.mats} matrículas/códigos)</div><div class="tbox"><table><thead><tr><th>Matrícula TATE</th><th class="num">Serviços</th><th class="num">Pontos (base de serviço)</th></tr></thead><tbody>
+      ${r.partes.map(x => `<tr><td>${esc(x.tate)} ${x.tate === S(r.tate).trim() ? '<span class="pill p-ok">principal</span>' : '<span class="pill">adicional</span>'}</td><td class="num">${n0(x.serv)}</td><td class="num">${n1(x.pts)}</td></tr>`).join('')}
+      ${r.b.N[0] ? `<tr><td>Negociação (todos os códigos)</td><td class="num">${n0(r.b.N[1])}</td><td class="num">${n1(r.b.N[0])}</td></tr>` : ''}
+      <tr class="hit"><td>Total da pessoa</td><td class="num">${n0(r.serv)}</td><td class="num">${n1(r.pts)}</td></tr></tbody></table></div><p class="hint">Faixa, valor, bônus e projeção são calculados sobre o total.</p>` : ''}
     <div class="mgrid" style="margin-top:10px">
       <div class="tbox"><table><thead><tr><th>Setor · perímetro</th><th class="num">Pontos</th><th class="num">Serviços</th></tr></thead><tbody>
         ${BUCKETS.filter(([k]) => k !== 'O' || r.b.O[1]).map(([k, l]) => `<tr><td>${l}</td><td class="num">${n1(r.b[k][0])}</td><td class="num">${n0(r.b[k][1])}</td></tr>`).join('')}
@@ -1649,7 +1722,7 @@ function extrairCenira() {
   const dtUF = Object.fromEntries(aps.map(a => [a.M.uf, dataBR(a.M.mes, a.ultimo)]));
   const dtMax = aps.map(a => a.M.mes + String(a.ultimo).padStart(2, '0')).sort().pop();
   const bp = d => { const r = state.bonus[d].find(x => parseBonus(x.bonus) !== null); return r ? parseBonus(r.bonus) : ''; };
-  const W = 34, r1 = Array(W).fill(''), r2 = Array(W).fill('');
+  const W = 35, r1 = Array(W).fill(''), r2 = Array(W).fill('');
   [2, 3, 4, 5].forEach(i => r1[i] = 'Cobrança'); [6, 7, 8, 9].forEach(i => r1[i] = 'Leitura');
   r1[12] = r6(rows.reduce((s, r) => s + r.pts, 0)); r1[13] = rows.reduce((s, r) => s + r.serv, 0);
   const BD = mdDe('bdados', P.mes), dtB = BD ? S(BD.quando).slice(0, 10) : '';
@@ -1659,7 +1732,7 @@ function extrairCenira() {
   const r3 = ['LEITURISTA', 'NOVO_CÓD', 'Soma de Pontuação', 'Soma de Contagem', 'Soma de Pontuação', 'Soma de Contagem', 'Soma de Pontuação', 'Soma de Contagem', 'Soma de Pontuação', 'Soma de Contagem',
     'Soma de Pontuação', 'NEGOCIAÇÃO', 'Soma de Pontos_Totais', 'Soma Serviços_TT', 'Faixa atual', 'Próxima_Faixa', 'Falta para a Próxima', 'UF', 'Atualização Power BI EQTL',
     'Refat.', 'Atualização - Refat.', 'Alcançou a Meta?', 'Reclamação', 'Atualização - Reclamação', 'Alcançou a Meta?', 'CNL - Qnt Não Lido', 'CNL (%)', 'Atualização - CNL (%)', 'Alcançou a Meta?',
-    'Desconto (%)', 'Desconto (R$)', 'Valor_Prod', 'Valor_Bônus', 'Valor_Total'];
+    'Desconto (%)', 'Desconto (R$)', 'Valor_Prod', 'Valor_Bônus', 'Valor_Total', 'Matrículas adicionais'];
   const man = r => r.bon.manual === 'nao' ? 'NÃO RECEBE (MANUAL)' : r.bon.manual === 'pct' ? `MANUAL ${pct(r.bon.pct).replace(',0%', '%')}` : '';
   const meta = (r, v) => man(r) || (!r.leit ? '-' : r.bon.pend || v === null || v === undefined ? 'AGUARDANDO DADOS' : v ? 'DENTRO DA META' : 'FORA DA META');
   const dados = rows.map(r => {
@@ -1671,11 +1744,11 @@ function extrairCenira() {
       isNum(bd.refat) ? toNum(bd.refat) : '', `Atualização - Refat. : ${bd.dtRefat || aguard}`, meta(r, r.bon.d2),
       isNum(bd.rec) ? toNum(bd.rec) : '', `Atualização - Reclamação : ${bd.dtRec || aguard}`, meta(r, r.bon.d3),
       isNum(bd.cnl) ? toNum(bd.cnl) : '', isNum(bd.cnlPct) ? toNum(bd.cnlPct) : '', `Atualização - CNL (%) : ${bd.dtCnl || aguard}`, cnlMeta,
-      r.dPct === null ? '' : r.dPct, r.dPct === null ? '' : r6(-r.dR), r6(r.prod), r.leit && r.bon.pend && !r.bon.manual ? '' : r6(r.bR), r6(r.total)];
+      r.dPct === null ? '' : r.dPct, r.dPct === null ? '' : r6(-r.dR), r6(r.prod), r.leit && r.bon.pend && !r.bon.manual ? '' : r6(r.bR), r6(r.total), r.p ? txtExtras(r.p) : ''];
   });
   const fmtCol = {10: 6, 12: 5, 13: 5, 16: 5, 26: 4, 29: 3, 30: 2, 31: 2, 32: 2, 33: 2};
   XLSX.write([{name: 'Plan1', rows: [r1, r2, r3, ...dados], merges: ['T2:AC2'],
-    widths: [10, 11, 17, 17, 17, 17, 17, 17, 17, 17, 17, 12, 21, 16, 10, 13, 18, 5, 38, 8, 34, 17, 11, 40, 17, 18, 9, 34, 26, 12, 16, 14, 14, 14],
+    widths: [10, 11, 17, 17, 17, 17, 17, 17, 17, 17, 17, 12, 21, 16, 10, 13, 18, 5, 38, 8, 34, 17, 11, 40, 17, 18, 9, 34, 26, 12, 16, 14, 14, 14, 36],
     style: (ri, ci) => ri === 2 ? 1 : ri === 0 && [19, 22, 25].includes(ci) ? 3 : ri === 1 && ci === 19 ? 7 : ri === 0 && [12, 13].includes(ci) ? 5 : ri >= 3 ? fmtCol[ci] || 0 : 0}],
     `Extracao_Cenira_${P.uf === 'AMBOS' ? 'MA_PI' : P.uf}_${P.mes}.xlsx`);
 }
@@ -2507,12 +2580,29 @@ function formEditarPessoa(uf, id) {
     <div class="tbox"><table><thead><tr><th>Mês</th><th>Bônus</th><th>% (se "Recebe com %")</th></tr></thead><tbody>${mesesB.map(linhaB).join('')}</tbody></table></div>` : '';
   modal(`<h3>Editar agente · d_Pessoal ${uf}</h3><p class="hint">${esc(r.nome)} · TATE ${esc(r.tate) || '—'}${r.ausente ? ' · <span class="pill p-aten">Não veio na última carga</span>' : ''}</p>
     <div id="pendCampos" class="alerta ${nEr ? 'al-crit' : 'al-info'}" style="margin-top:8px;${nEr || nAv ? '' : 'display:none'}">${[nEr ? `${nEr} campo(s) para corrigir` : '', nAv ? `${nAv} aviso(s) de formato` : ''].filter(Boolean).join(' · ')}</div>
-    <div class="mgrid" style="margin-top:8px">${PES_COLS.map(campo).join('')}</div>${blocoB}
+    <div class="mgrid" style="margin-top:8px">${PES_COLS.map(campo).join('')}</div>${blocoMatriculas(uf, r)}${blocoB}
     <p class="hint" style="margin-top:8px">A correção vale no painel na hora, gravada exatamente como digitada, e <b>prevalece sobre a planilha</b> nas próximas cargas. Para levar ao arquivo original, use <b>Extrair base</b> na d_Pessoal.<br>
     ⚠ <b>Matrícula TATE</b> é a ligação com a base de serviço: se mudar, os serviços só voltam a ser encontrados quando a nova TATE vier na base.</p>
     <div class="btn-row"><button class="btn btn-s" data-act="fechar">Cancelar</button><button class="btn btn-p" data-act="pesSalvarEd" data-uf="${uf}" data-id="${id}">Salvar alterações</button></div>`);
 }
 
+const linhaExtra = (x = {}) => `<tr class="ex-l"><td><button class="lnk" type="button" data-act="exPrincipal" title="Trocar com a matrícula principal (campos acima)">Tornar principal</button></td>
+  <td><input class="ex-t" value="${esc(x.tate || '')}" placeholder="TATE" style="width:100px" autocomplete="off"></td><td><input class="ex-c" value="${esc(x.cod || '')}" placeholder="Código" style="width:80px" autocomplete="off"></td>
+  <td><input class="ex-g" value="${esc(x.cng || '')}" placeholder="CNG" style="width:90px" autocomplete="off"></td><td><input class="ex-o" value="${esc(x.obs || '')}" placeholder="ex.: código antigo até 15/09" style="width:100%" autocomplete="off"></td>
+  <td><button class="lnk" type="button" data-act="exRemover">Remover</button></td></tr>`;
+function blocoMatriculas(uf, r) {                 // várias matrículas / códigos da mesma pessoa (24/12)
+  const AL = pesAlias(), unidas = [...AL.unida].filter(([, p]) => p === r).map(([o]) => o);
+  return `<div class="sec" style="margin-top:12px">Códigos e matrículas ${fx('Regra', 'A principal é a dos campos acima (Matrícula TATE, Código e Matrícula CNG) e aparece no ranking e nas extrações.<br>Tudo que vier nas bases com qualquer matrícula TATE (base de serviço) ou código (Negociação e Bônus) desta lista soma para a mesma pessoa: faixa, valor, bônus e projeção.<br>Desconto: vale o maior entre as matrículas.<br>Se a matrícula adicional for de outra linha da d_Pessoal, aquela linha fica unida a esta pessoa.')}</div>
+    <div class="tbox"><table><thead><tr><th></th><th>Matrícula TATE</th><th>Código do agente</th><th>Matrícula CNG</th><th>Observação</th><th></th></tr></thead><tbody id="exBody">
+    <tr><td><span class="pill p-ok">principal</span></td><td colspan="5" class="hint">Campos acima</td></tr>
+    ${(r.extras || []).map(linhaExtra).join('')}</tbody></table></div>
+    <button class="btn btn-s btn-sm" type="button" data-act="exAdd" style="margin-top:6px">+ Adicionar código / matrícula</button>
+    ${unidas.length ? `<p class="hint" style="margin-top:4px">Linha(s) da d_Pessoal unida(s) a esta pessoa: ${unidas.map(o => `${esc(o.nome)} · TATE ${esc(o.tate) || '—'}`).join('; ')}.</p>` : ''}`;
+}
+function lerExtras() {
+  return [...document.querySelectorAll('#exBody tr.ex-l')].map(tr => ({tate: tr.querySelector('.ex-t').value.trim(), cod: tr.querySelector('.ex-c').value.trim(), cng: tr.querySelector('.ex-g').value.trim(), obs: tr.querySelector('.ex-o').value.trim()}))
+    .filter(x => x.tate || x.cod || x.cng);
+}
 function salvarEdicaoPessoa(uf, id) {
   if (!podeEditarPes()) return;
   const P = state.pessoal[uf], r = P.rows.find(x => x.id === id); if (!r) return;
@@ -2520,6 +2610,19 @@ function salvarEdicaoPessoa(uf, id) {
   if (!novo.tate.trim()) { toast('Informe a Matrícula TATE.', true); return; }
   if (novo.tate.trim() !== S(r.tate).trim() && P.rows.some(x => x !== r && S(x.tate).trim() === novo.tate.trim())) { toast('Essa Matrícula TATE já existe em outro agente.', true); return; }
   if (!novo.nome.trim()) { toast('Informe o nome.', true); return; }
+  const exts = lerExtras(), exAnt = JSON.stringify(r.extras || []), exMud = JSON.stringify(exts) !== exAnt;
+  if (exMud) {                                                         // matrículas adicionais: sem repetir a principal nem outra pessoa com adicionais
+    const vis = new Set(), outras = P.rows.filter(x => x !== r);
+    for (const x of exts) {
+      if (x.tate && x.tate === novo.tate.trim()) { toast(`A TATE ${x.tate} já é a principal.`, true); return; }
+      if (x.cod && codN(x.cod) === codN(novo.cod)) { toast(`O código ${x.cod} já é o principal.`, true); return; }
+      for (const [k, v] of [['T', x.tate], ['C', codN(x.cod)]]) { if (!v) continue; if (vis.has(k + v)) { toast(`${k === 'T' ? 'TATE' : 'Código'} ${v} repetido na lista.`, true); return; } vis.add(k + v); }
+      const dono = outras.find(o => (o.extras || []).some(e => (x.tate && S(e.tate).trim() === x.tate) || (x.cod && codN(e.cod) === codN(x.cod))));
+      if (dono) { toast(`${x.tate || x.cod} já é matrícula adicional de ${dono.nome}.`, true); return; }
+      const linhaOutra = outras.find(o => (x.tate && S(o.tate).trim() === x.tate) || (x.cod && codN(o.cod) === codN(x.cod)));
+      if (linhaOutra && (linhaOutra.extras || []).some(e => S(e.tate).trim() || codN(e.cod))) { toast(`${x.tate || x.cod} é a principal de ${linhaOutra.nome}, que já tem matrículas adicionais. Junte por lá.`, true); return; }
+    }
+  }
   const dt = hoje(), por = quemSou(), mud = PES_COLS.filter(([k]) => S(r[k]) !== novo[k]).map(([k]) => k);
   const liberados = PES_COLS.map(([k]) => k).filter(k => $('#lib_' + k) && $('#lib_' + k).checked && !mud.includes(k));
   const NOME_B = {auto: 'Automático', nao: 'Não recebe', pct: 'Recebe com %'}, txtB = b => b ? (b.modo === 'pct' ? `Recebe com ${b.pct}%` : NOME_B[b.modo]) : 'Automático';
@@ -2530,7 +2633,7 @@ function salvarEdicaoPessoa(uf, id) {
     const novoB = modo === 'auto' ? null : {modo, pct: modo === 'pct' ? +pv : null};
     if (txtB(ant) !== txtB(novoB)) mudB.push([m, ant, novoB]);
   }
-  if (!mud.length && !liberados.length && !mudB.length) { fechar(); toast('Nada foi alterado.'); return; }
+  if (!mud.length && !liberados.length && !mudB.length && !exMud) { fechar(); toast('Nada foi alterado.'); return; }
   if ((mud.includes('tate') || mud.includes('cng')) && !r.chaveCarga) r.chaveCarga = chavePes(r);     // continua achando o agente na próxima carga
   r.edit = r.edit || {}; r.alt = r.alt || [];
   mud.forEach(k => {
@@ -2539,6 +2642,12 @@ function salvarEdicaoPessoa(uf, id) {
     r[k] = novo[k]; r.edit[k] = true;
   });
   liberados.forEach(k => { delete r.edit[k]; r.alt.push({data: dt, campo: k, de: 'editado à mão', para: 'volta a seguir a planilha', por}); });
+  if (exMud) {
+    const antTxt = txtExtras(r) || '(nenhuma)';
+    if (exts.length) r.extras = exts; else delete r.extras;
+    r.alt.push({data: dt, campo: 'Códigos e matrículas', de: antTxt, para: txtExtras(r) || '(nenhuma)', por});
+    if (temAuditoria()) auditar('alterou matrículas do agente', {uf, tate: S(r.tate), adicionais: exts.length});
+  }
   if (mudB.length) {
     state.bonusMan = state.bonusMan || {};
     mudB.forEach(([m, ant, novoB]) => {
@@ -2550,7 +2659,7 @@ function salvarEdicaoPessoa(uf, id) {
   }
   if (temAuditoria()) auditar('editou agente', {uf, tate: S(r.tate), campos: mud.map(k => NOME_CAMPO_PES[k]), liberados: liberados.map(k => NOME_CAMPO_PES[k])});
   marcarEdicao('pes' + uf); fechar(); salvar(); render();
-  toast(mud.length || mudB.length ? `Agente atualizado (${mud.length + mudB.length} alteração(ões)).` : 'Campos liberados para a planilha.');
+  toast(mud.length || mudB.length || exMud ? `Agente atualizado (${mud.length + mudB.length + (exMud ? 1 : 0)} alteração(ões)).` : 'Campos liberados para a planilha.');
 }
 // fecha o menu ⋯ ao clicar fora ou rolar a tela
 document.addEventListener('click', e => { if (ui.pesMenu && !e.target.closest('.cmenu,[data-act=pesMenu]')) { ui.pesMenu = null; render(); } }, true);
@@ -2850,7 +2959,10 @@ let pcMemo = {v: -1, cod: null, tate: null};
 function pesMapas() {
   if (pcMemo.v === verCalc && pcMemo.cod) return pcMemo;
   const cod = new Map(), tate = new Map();
-  ['MA', 'PI'].forEach(uf => state.pessoal[uf].rows.forEach(r => { const c = codN(r.cod), t = S(r.tate).trim(); if (c && !cod.has(c)) cod.set(c, {uf, r}); if (t && !tate.has(t)) tate.set(t, {uf, r}); }));
+  const AL = pesAlias();
+  ['MA', 'PI'].forEach(uf => state.pessoal[uf].rows.forEach(r => { if (AL.unida.has(r)) return; const c = codN(r.cod), t = S(r.tate).trim(); if (c && !cod.has(c)) cod.set(c, {uf, r}); if (t && !tate.has(t)) tate.set(t, {uf, r}); }));
+  AL.cod.forEach((r, k) => { const [uf, c] = k.split('|'); cod.set(c, {uf, r}); });       // código adicional → pessoa principal
+  AL.tate.forEach((r, k) => { const [uf, t] = k.split('|'); tate.set(t, {uf, r}); });
   pcMemo = {v: verCalc, cod, tate}; return pcMemo;
 }
 
@@ -3018,7 +3130,7 @@ function negAnalise(uf, mes) {
 /* ---------- valores usados no cálculo do agente ---------- */
 function dadosBonus(uf, mes, tate, A, p) {        // CNL% = CNL (MEDIÇÃO + GESTÃO) ÷ total de leituras do agente no mês (sem distinção de validade)
   const D = mdDe('bdados', mes); if (!D) return null;
-  const c = p ? codN(p.cod) : '', P = D.partes || {}, q = o => c ? (o[c] || 0) : 0, leit = A ? A.leit || 0 : 0;
+  const cs = codsPessoa(p), P = D.partes || {}, q = o => cs.reduce((s, c) => s + (o[c] || 0), 0), leit = A ? A.leit || 0 : 0;   // soma os códigos da mesma pessoa
   return {cnl: P.cnl ? q(D.cnl) : null, leit, cnlPct: P.cnl && leit > 0 ? q(D.cnl) / leit : null, refat: P.refat ? q(D.refat) : null, rec: P.rec ? q(D.rec) : null};
 }
 /* bônus definido manualmente na edição do agente, por mês: Automático (regra) · Não recebe · Recebe com % */
@@ -3031,7 +3143,9 @@ let dmMemo = {k: '', m: null};
 function dadosDesconto(uf, mes, tate) {           // vale o Total_Desc da planilha; quem não está na planilha do mês tem 0%
   const D = mdDe('desc', mes); if (!D) return null;
   const k = mes + '|' + verCalc; if (dmMemo.k !== k) dmMemo = {k, m: new Map(D.rows.map(r => [r.tate, r]))};
-  const r = dmMemo.m.get(S(tate).trim()); return {pct: r ? r.tot : 0, itens: r ? r.it : null, nomes: D.itens};
+  const P = pesMapas().tate.get(S(tate).trim()), ts = P ? tatesPessoa(P.r) : [S(tate).trim()];
+  const r = ts.map(t => dmMemo.m.get(t)).filter(Boolean).sort((a, b) => b.tot - a.tot)[0];   // várias matrículas: vale o maior desconto
+  return {pct: r ? r.tot : 0, itens: r ? r.it : null, nomes: D.itens};
 }
 
 /* ---------- alertas para a fila de correção ---------- */
@@ -3565,6 +3679,13 @@ document.addEventListener('click', async e => {
     case 'ppRk': ui.pp.rk = b.dataset.v; ui.pp.pg = 0; render(); break;
     case 'ppFx': ui.pp.fx = ui.pp.fx === b.dataset.v ? '' : b.dataset.v; ui.pp.pg = 0; render(); break;
     case 'ppT10': ui.pp.t10 = {...(ui.pp.t10 || {}), [uf]: b.dataset.v}; render(); break;
+    case 'exAdd': { const tb = $('#exBody'); if (tb) tb.insertAdjacentHTML('beforeend', linhaExtra()); break; }
+    case 'exRemover': { const tr = b.closest('tr'); if (tr) tr.remove(); break; }
+    case 'exPrincipal': {                                              // troca a linha com a principal (campos acima); grava ao salvar
+      const tr = b.closest('tr'), par = [['tate', '.ex-t'], ['cod', '.ex-c'], ['cng', '.ex-g']];
+      if (!tr.querySelector('.ex-t').value.trim()) { toast('Informe a Matrícula TATE desta linha antes de torná-la principal.', true); break; }
+      par.forEach(([k, c]) => { const a = $('#e_' + k), x = tr.querySelector(c), v = a.value; a.value = x.value; x.value = v; a.dispatchEvent(new Event('input', {bubbles: true})); });
+      toast('Trocado. Confira e clique em "Salvar alterações".'); break; }
     case 'tirarEsp': { const i = $('#e_' + b.dataset.k); if (i) { i.value = SEM_ESP(i.value); i.dispatchEvent(new Event('input', {bubbles: true})); } break; }
     case 'rcCausa': ui.pp.rcCausa = b.dataset.v; ui.pp.rcPg = 0; render(); break;
     case 'rcRegra': ui.pp.rcRegra = ui.pp.rcRegra === b.dataset.k ? '' : b.dataset.k; ui.pp.rcPg = 0; render(); break;
