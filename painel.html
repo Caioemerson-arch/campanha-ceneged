@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-3KEOM6ZPChUyu0rqd2+aDYG/LNpz8xryZK/SRmiL7lA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-/Ef0AX22uTnc0W4cvMik+E1qypqlnnDsPuWctppdMuQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ceneged.com.br; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <title>Campanha Operacional e Administrativa - CENEGED MA/PI</title>
@@ -1284,6 +1284,7 @@ function ultimoDia(M) { let m = 0; for (const x of M.col.dia) if (x > m) m = x; 
 function avaliarBonus(uf, p, faixa, dados) {
   if (!p || !ehLeiturista(p.funcao)) return {aplica: false, pend: false, pct: 0};
   if (!dados) return {aplica: true, pend: true, pct: 0};
+  if (dados.falta && dados.falta.length) return {aplica: true, pend: true, pct: 0, d1: null, d2: null, d3: null, falta: dados.falta, dados};   // base do bônus sem dados em alguma parte: não calcula (24/12)
   const b = state.bonus, reg = REG_ALIAS(p.regional);
   const m1 = b.D1.find(r => r.uf === uf && REG_ALIAS(r.chave) === reg);
   const lim = d => faixa ? b[d].find(r => r.uf === uf && S(r.chave) === S(faixa.faixa)) : b[d].find(r => r.uf === uf);   // sem faixa: avalia pela 1ª faixa só para mostrar (produtividade 0)
@@ -1432,7 +1433,7 @@ function vCards(rows, aps) {                       // topo enxuto: 1 card destaq
   const card = (rot, val, sub, f) => `<div class="card cz"><div class="cl">${rot} ${f || ''}</div><div class="cv">${val}</div><div class="cs">${sub}</div></div>`;
   return `<div class="cards cards-top">
     <div class="card vd card-dest"><div class="cl">Valor total · ${mes} ${fx('Fórmula', 'Saldo = Produtividade − Desconto.<br>Bônus = Saldo × bônus alcançados.<br>Valor total = Saldo + Bônus.<br>Produtividade = pontos da planilha × Fator K da faixa.')}</div><div class="cv">${brl(s.total)}</div>
-      <div class="cs">Prod. ${brl(s.prod)} − Desc. ${semDesc && !s.dR ? '<span title="Aguardando a planilha base de descontos">aguardando</span>' : brl(s.dR)} + Bônus ${brl(s.bR)}${s.leitPend ? ` · <span title="Leituristas aguardando dados de CNL, refaturamento e reclamação">${n0(s.leitPend)} aguardando bônus</span>` : ''}</div></div>
+      <div class="cs">Prod. ${brl(s.prod)} − Desc. ${semDesc && !s.dR ? '<span title="Aguardando a planilha base de descontos">aguardando</span>' : brl(s.dR)} + Bônus ${brl(s.bR)}${s.leitPend ? ` · <span title="Leituristas com o Bônus Cenira em análise: falta a base do bônus do mês ou alguma parte dela (CNL, refaturamento, reclamação)">${n0(s.leitPend)} com bônus em análise</span>` : ''}</div></div>
     ${card('Agentes', n0(s.ag), `${n0(s.comFaixa)} com faixa (${s.ag ? Math.round(s.comFaixa / s.ag * 100) : 0}%)`)}
     ${card('Pontos por agente', n0(Math.round(s.ag ? s.pts / s.ag : 0)), `${n0(Math.round(s.serv))} serviços válidos`)}
     ${card('Projeção do mês', brl(s.proj), `${n0(Math.round(s.ptsProj))} pontos projetados`, fx('Fórmula', `Pontos projetados = pontos até hoje ÷ dias úteis trabalhados × ${n1(DIAS_MES)}.<br>Com eles o painel acha a faixa e o valor projetado.`))}
@@ -1549,7 +1550,7 @@ function tabAgentes(lst, ini) {                    // 1 linha por agente
     <td>${ini + i + 1}</td><td class="ag1" title="${esc(r.nome)} · ${esc(r.tate)} · ${esc(r.funcao)} · ${esc(r.regional)}"><b>${esc(r.nome) || '—'}</b> <span class="hint">· ${esc(r.tate)}</span>${tagMats(r)}</td><td>${r.uf}</td>
     <td class="num">${n1(r.pts)}</td><td>${r.faixa ? esc(r.faixa.faixa) : '<span class="hint">—</span>'}</td>
     <td>${r.prox ? `<div class="prog1"><div class="prog"><div style="width:${Math.round(pr * 100)}%"></div></div><span class="hint">${esc(r.prox.faixa)} · faltam ${n1(r.falta)}</span></div>` : '<span class="pill p-ok">faixa máxima</span>'}</td>
-    <td class="num">${brl(r.prod)}</td><td class="num">${r.dPct === null ? '<span class="hint">aguardando</span>' : brl(r.dR)}</td><td class="num">${r.leit ? (r.bon.pend ? '<span class="hint">aguardando</span>' : brl(r.bR)) : '<span class="hint">—</span>'}</td>
+    <td class="num">${brl(r.prod)}</td><td class="num">${r.dPct === null ? '<span class="hint">aguardando</span>' : brl(r.dR)}</td><td class="num">${r.leit ? (r.bon.pend && !r.bon.manual ? '<span class="hint">em análise</span>' : brl(r.bR)) : '<span class="hint">—</span>'}</td>
     <td class="num"><b>${brl(r.total)}</b></td><td class="num">${brl(r.totalProj)}</td><td>${esc(r.status) || '—'}</td>
     <td>${r.div ? '<span class="pill p-alert" title="Pontos da planilha diferentes do recálculo">⚠ recálculo</span>' : ''}${r.fora ? '<span class="pill p-alert">fora da d_Pessoal</span>' : ''}</td></tr>`; }).join('') || '<tr><td colspan="13" class="vazio">Nenhum agente com esses filtros.</td></tr>'}
   </tbody></table></div>`;
@@ -1681,7 +1682,7 @@ function agDet(uf, tate) {
   const a = (obterAps([uf], ui.pp.mes) || [])[0]; if (!a) return;
   const r = a.rows.find(x => x.tate === tate); if (!r) return;
   const max = Math.max(1, ...Array.from(r.porDia)), dias = Array.from({length: a.ultimo}, (_, i) => i + 1);
-  const bTxt = v => v === null || v === undefined ? '<span class="hint">aguardando dados</span>' : v ? '<span class="pill p-ok">dentro da meta</span>' : '<span class="pill p-crit">fora da meta</span>';
+  const bTxt = v => v === null || v === undefined ? '<span class="hint">em análise</span>' : v ? '<span class="pill p-ok">dentro da meta</span>' : '<span class="pill p-crit">fora da meta</span>';
   modal(`<h3>${esc(r.nome) || esc(r.tate)}</h3>
     <p class="hint">TATE ${esc(r.tate)} · Cód. ${esc(r.cod) || '—'} · ${esc(r.funcao)} · ${esc(r.regional)} / ${esc(r.seccional)} · ${r.uf} · ${esc(r.status) || 'sem status'}</p>
     ${r.div ? `<div class="alerta al-warn">⚠ ALERTA: pontos da planilha (${n1(r.pts)}) diferentes do recálculo pelas Tabelas Base (${n1(r.recalc)}). Diferença: ${n1(r.recalc - r.pts)}.${r.pend ? ` ${n0(r.pend)} serviço(s) aguardam decisão do operador.` : ''}</div>` : ''}
@@ -1702,7 +1703,7 @@ function agDet(uf, tate) {
         <tr><td>Produtividade</td><td class="num">${brl(r.prod)}</td></tr>
         <tr><td>Desconto</td><td class="num">${r.dPct === null ? '<span class="hint">aguardando planilha</span>' : `${pct(r.dPct)} · −${brl(r.dR)}`}</td></tr>
         <tr><td>Saldo</td><td class="num">${brl(r.saldo)}</td></tr>
-        <tr><td>Bônus Cenira</td><td class="num">${r.bon.manual === 'nao' ? 'Não recebe <span class="pill p-aten">manual</span>' : r.bon.manual === 'pct' ? `${pct(r.bon.pct)} · ${brl(r.bR)} <span class="pill p-aten">manual</span>` : !r.leit ? '<span class="hint">não se aplica</span>' : r.bon.pend ? '<span class="hint">aguardando dados</span>' : `${pct(r.bon.pct)} · ${brl(r.bR)}`}</td></tr>
+        <tr><td>Bônus Cenira</td><td class="num">${r.bon.manual === 'nao' ? 'Não recebe <span class="pill p-aten">manual</span>' : r.bon.manual === 'pct' ? `${pct(r.bon.pct)} · ${brl(r.bR)} <span class="pill p-aten">manual</span>` : !r.leit ? '<span class="hint">não se aplica</span>' : r.bon.pend ? `<span class="hint" title="${esc(r.bon.falta && r.bon.falta.length ? 'Base do bônus do mês sem dados de: ' + r.bon.falta.join(', ') : 'Base do bônus do mês não carregada')}">em análise</span>` : `${pct(r.bon.pct)} · ${brl(r.bR)}`}</td></tr>
         ${r.leit ? `<tr><td class="wrap" colspan="2">D1 CNL ${bTxt(r.bon.d1)} · D2 Refaturamento ${bTxt(r.bon.d2)} · D3 Reclamação ${bTxt(r.bon.d3)}</td></tr>` : ''}
         <tr class="hit"><td>Valor total</td><td class="num">${brl(r.total)}</td></tr>
         <tr><td>Projeção (${n0(Math.round(r.ptsProj))} pontos)</td><td class="num">${r.fxProj ? esc(r.fxProj.faixa) : 'Sem faixa'} · ${brl(r.totalProj)}</td></tr>
@@ -1734,11 +1735,11 @@ function extrairCenira() {
     'Refat.', 'Atualização - Refat.', 'Alcançou a Meta?', 'Reclamação', 'Atualização - Reclamação', 'Alcançou a Meta?', 'CNL - Qnt Não Lido', 'CNL (%)', 'Atualização - CNL (%)', 'Alcançou a Meta?',
     'Desconto (%)', 'Desconto (R$)', 'Valor_Prod', 'Valor_Bônus', 'Valor_Total', 'Matrículas adicionais'];
   const man = r => r.bon.manual === 'nao' ? 'NÃO RECEBE (MANUAL)' : r.bon.manual === 'pct' ? `MANUAL ${pct(r.bon.pct).replace(',0%', '%')}` : '';
-  const meta = (r, v) => man(r) || (!r.leit ? '-' : r.bon.pend || v === null || v === undefined ? 'AGUARDANDO DADOS' : v ? 'DENTRO DA META' : 'FORA DA META');
+  const meta = (r, v) => man(r) || (!r.leit ? '-' : r.bon.pend || v === null || v === undefined ? 'Em Análise' : v ? 'DENTRO DA META' : 'FORA DA META');
   const dados = rows.map(r => {
     const bd = {...(r.bd || {})}, dt = dtUF[r.uf], aguard = 'aguardando dados', dtR = bd && BD ? dtB : '';
     bd.dtRefat = BD && BD.partes.refat ? dtR : ''; bd.dtRec = BD && BD.partes.rec ? dtR : ''; bd.dtCnl = BD && BD.partes.cnl ? dtR : '';
-    const cnlMeta = man(r) ? man(r) : !r.leit ? '-' : r.bon.pend || r.bon.d1 === null ? 'Aguardando dados' : `${r.bon.d1 ? 'Dentro' : 'Fora'} da Meta / Meta: ${pct(r.bon.meta1).replace(',0%', '%')}`;
+    const cnlMeta = man(r) ? man(r) : !r.leit ? '-' : r.bon.pend || r.bon.d1 === null ? 'Em Análise' : `${r.bon.d1 ? 'Dentro' : 'Fora'} da Meta / Meta: ${pct(r.bon.meta1).replace(',0%', '%')}`;
     return [S(r.cod), S(r.tate), r6(r.b.CU[0]), r.b.CU[1], r6(r.b.CR[0]), r.b.CR[1], r6(r.b.LU[0]), r.b.LU[1], r6(r.b.LR[0]), r.b.LR[1], r6(r.b.N[0]), r.b.N[1],
       r6(r.pts), r.serv, r.faixa ? S(r.faixa.faixa) : 0, r.prox ? S(r.prox.faixa).toUpperCase() : '', r.prox ? r6(r.falta) : 0, r.uf, `Atualização Power BI EQTL : ${dt}`,
       isNum(bd.refat) ? toNum(bd.refat) : '', `Atualização - Refat. : ${bd.dtRefat || aguard}`, meta(r, r.bon.d2),
@@ -3028,20 +3029,20 @@ function ufVotos() {                            // seccional e regional → UF, 
 function votar(alvo, cod, uf) { if (!uf) return; const u = alvo[cod]; alvo[cod] = u && u !== uf ? 'MA-PI' : uf; }
 function prepBdados(abas, nomeArq) {
   if (!abas.cnl && !abas.refat && !abas.rec) throw new Error('Não encontrei as abas CNL_Qnt, Refat ou Rec. Use o modelo da base do Bônus.');
-  const D = {partes: {}, cnl: {}, refat: {}, rec: {}, antigos: 0, outrosGrupos: 0, improc: 0, linhas: 0, ufCod: {}}, meses = {cnl: {}, refat: {}, rec: {}}, ufDe = ufVotos();
+  const D = {partes: {}, nLin: {cnl: 0, refat: 0, rec: 0}, cnl: {}, refat: {}, rec: {}, antigos: 0, outrosGrupos: 0, improc: 0, linhas: 0, ufCod: {}}, meses = {cnl: {}, refat: {}, rec: {}}, ufDe = ufVotos();
   const ufLinha = (rows, hi) => { const h = rows[hi].map(H), iS = h.indexOf('SECCIONAL'), iG = h.indexOf('REGIONAL'); return r => ufDe(iS >= 0 ? r[iS] : '', iG >= 0 ? r[iG] : ''); };
   const soma = (o, cod, q) => { o[cod] = (o[cod] || 0) + q; };
   const conta = (p, ym) => { if (ym) meses[p][ym] = (meses[p][ym] || 0) + 1; };
   if (abas.cnl) {
     const {hi, c} = colsDe(abas.cnl, ['CONTAGEM'], 'Bônus (aba CNL_Qnt)'), uL = ufLinha(abas.cnl, hi), iC = c('NOV_COD') >= 0 ? c('NOV_COD') : c('AGENTE'), iQ = c('CONTAGEM'), iG = c('GRUPOS_CNL'), iM = c('REFERENCIA');
-    abas.cnl.slice(hi + 1).forEach(r => { if (vazia(r)) return; const g = iG >= 0 ? NORM(r[iG]) : '';
+    abas.cnl.slice(hi + 1).forEach(r => { if (vazia(r)) return; D.nLin.cnl++; const g = iG >= 0 ? NORM(r[iG]) : '';
       if (g && !['MEDICAO', 'GESTAO'].includes(g)) { D.outrosGrupos++; return; }
       const cc = codN(r[iC]) || '(VAZIO)'; soma(D.cnl, cc, numZ(r[iQ])); votar(D.ufCod, cc, uL(r)); conta('cnl', ymMes(r[iM])); D.linhas++; });
     D.partes.cnl = true;
   }
   if (abas.refat) {
     const {hi, c} = colsDe(abas.refat, ['QTD_REFAT'], 'Bônus (aba Refat)'), uL = ufLinha(abas.refat, hi), iC = c('NOV_COD') >= 0 ? c('NOV_COD') : c('AGENTE'), iQ = c('QTD_REFAT'), iA = c('ANALISE'), iMR = c('MES_REFATURAMENTO'), iRf = c('MES_REFERENCIA');
-    abas.refat.slice(hi + 1).forEach(r => { if (vazia(r)) return;
+    abas.refat.slice(hi + 1).forEach(r => { if (vazia(r)) return; D.nLin.refat++;
       if (iA >= 0 && S(r[iA]).trim() && NORM(r[iA]) !== 'PROCEDENTE') { D.improc++; return; }
       const mr = ymMes(r[iMR]), rf = ymMes(r[iRf]);
       if (mr && rf && rf < somaMes(mr, -12)) D.antigos++;
@@ -3050,7 +3051,7 @@ function prepBdados(abas, nomeArq) {
   }
   if (abas.rec) {
     const {hi, c} = colsDe(abas.rec, ['QNT_RECLAMACAO'], 'Bônus (aba Rec)'), uL = ufLinha(abas.rec, hi), iC = c('NOV_COD') >= 0 ? c('NOV_COD') : c('AGENTE'), iQ = c('QNT_RECLAMACAO'), iA = c('ANALISE'), iM = c('MES_REFERENCIA');
-    abas.rec.slice(hi + 1).forEach(r => { if (vazia(r)) return;
+    abas.rec.slice(hi + 1).forEach(r => { if (vazia(r)) return; D.nLin.rec++;
       if (iA >= 0 && S(r[iA]).trim() && NORM(r[iA]) !== 'PROCEDENTE') { D.improc++; return; }
       const cc = codN(r[iC]) || '(VAZIO)'; soma(D.rec, cc, numZ(r[iQ])); votar(D.ufCod, cc, uL(r)); conta('rec', ymMes(r[iM])); D.linhas++; });
     D.partes.rec = true;
@@ -3089,7 +3090,8 @@ function resumoMD(tipo, D) {
   if (D.antigos) av.push(['aten', `${n0(D.antigos)} refaturamento(s) com mês de referência mais de 12 meses antes (contam pelo mês do refaturamento)`]);
   if (D.improc) av.push(['aten', `${n0(D.improc)} linha(s) não PROCEDENTE: não contam`]);
   if (D.outrosGrupos) av.push(['aten', `${n0(D.outrosGrupos)} linha(s) de CNL fora de MEDIÇÃO e GESTÃO: não contam`]);
-  ['cnl', 'refat', 'rec'].forEach(p => { if (!D.partes[p]) av.push(['info', `Aba ${{cnl: 'CNL_Qnt', refat: 'Refat', rec: 'Rec'}[p]} não veio: esse critério fica "aguardando dados"`]); });
+  const semDados = ['cnl', 'refat', 'rec'].filter(p => !temParte(D, p)).map(p => ({cnl: 'CNL_Qnt', refat: 'Refat', rec: 'Rec'}[p]));
+  if (semDados.length) av.push(['alert', `Sem dados na(s) aba(s) ${semDados.join(', ')}: o Bônus Cenira do mês não é calculado ("Em Análise") até a base completa ser carregada`]);
   return {linhas: D.linhas, agentes: cods.length, achados: cods.length - fora, fora, porUF, avisos: av,
     extra: [['CNL', D.partes.cnl ? n0(tot(D.cnl)) : '—'], ['Refaturamentos', D.partes.refat ? n0(tot(D.refat)) : '—'], ['Reclamações', D.partes.rec ? n0(tot(D.rec)) : '—']]};
 }
@@ -3128,10 +3130,13 @@ function negAnalise(uf, mes) {
 }
 
 /* ---------- valores usados no cálculo do agente ---------- */
+const temParte = (D, p) => !!(D && D.partes && D.partes[p] && (D.nLin ? D.nLin[p] > 0 : Object.keys(D[p] || {}).length > 0));   // aba vazia = sem dados (24/12)
 function dadosBonus(uf, mes, tate, A, p) {        // CNL% = CNL (MEDIÇÃO + GESTÃO) ÷ total de leituras do agente no mês (sem distinção de validade)
   const D = mdDe('bdados', mes); if (!D) return null;
   const cs = codsPessoa(p), P = D.partes || {}, q = o => cs.reduce((s, c) => s + (o[c] || 0), 0), leit = A ? A.leit || 0 : 0;   // soma os códigos da mesma pessoa
-  return {cnl: P.cnl ? q(D.cnl) : null, leit, cnlPct: P.cnl && leit > 0 ? q(D.cnl) / leit : null, refat: P.refat ? q(D.refat) : null, rec: P.rec ? q(D.rec) : null};
+  const tc = temParte(D, 'cnl'), tr = temParte(D, 'refat'), te = temParte(D, 'rec');
+  return {cnl: tc ? q(D.cnl) : null, leit, cnlPct: tc && leit > 0 ? q(D.cnl) / leit : null, refat: tr ? q(D.refat) : null, rec: te ? q(D.rec) : null,
+    falta: [!tc && 'CNL', !tr && 'Refaturamento', !te && 'Reclamação'].filter(Boolean)};
 }
 /* bônus definido manualmente na edição do agente, por mês: Automático (regra) · Não recebe · Recebe com % */
 const bonusManDe = (uf, mes, tate) => ((state.bonusMan || {})[uf + '|' + mes] || {})[S(tate).trim()] || null;
